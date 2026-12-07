@@ -9,8 +9,7 @@ namespace Nendo.Game
     {
         public static Material Grey(float v)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var m = new Material(shader);
+            var m = new Material(Resources.Load<Material>("Mat_Grey"));
             m.color = new Color(v, v, v * 1.02f);
             return m;
         }
@@ -71,6 +70,7 @@ namespace Nendo.Game
             nose.transform.SetParent(g.transform, false);
             nose.transform.localPosition = new Vector3(0, h * 0.75f, r);
             nose.transform.localScale = new Vector3(0.15f, 0.1f, 0.2f);
+            nose.GetComponent<Renderer>().sharedMaterial = Grey(0.2f);
             return motor;
         }
     }

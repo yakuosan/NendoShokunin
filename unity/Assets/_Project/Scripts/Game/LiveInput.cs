@@ -14,6 +14,9 @@ namespace Nendo.Game
         public int TouchButtons;
         public Vector2 TouchSel;
 
+        static bool Held(UnityEngine.InputSystem.Controls.ButtonControl k) =>
+            k.isPressed || k.wasPressedThisFrame || k.wasReleasedThisFrame;
+
         public bool TryNext(out InputFrame f)
         {
             f = default;
@@ -25,12 +28,13 @@ namespace Nendo.Game
             Vector2 sel = TouchSel;
             if (kb != null)
             {
-                if (kb.wKey.isPressed) move.y += 1;
-                if (kb.sKey.isPressed) move.y -= 1;
-                if (kb.dKey.isPressed) move.x += 1;
-                if (kb.aKey.isPressed) move.x -= 1;
-                if (kb.spaceKey.isPressed) buttons |= (int)Buttons.Jump;
-                if (kb.escapeKey.isPressed) buttons |= (int)Buttons.Menu;
+                // 一瞬だけ押したキーも取りこぼさない（押した／離したフレームも押している扱い）
+                if (Held(kb.wKey)) move.y += 1;
+                if (Held(kb.sKey)) move.y -= 1;
+                if (Held(kb.dKey)) move.x += 1;
+                if (Held(kb.aKey)) move.x -= 1;
+                if (Held(kb.spaceKey)) buttons |= (int)Buttons.Jump;
+                if (Held(kb.escapeKey)) buttons |= (int)Buttons.Menu;
             }
             if (mouse != null)
             {

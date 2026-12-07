@@ -26,6 +26,7 @@ namespace Nendo.EditorTools
             SetupPlayer();
             SetupPhysicsAndTime();
             SetupInputHandling();
+            EnsureMaterials();
             EnsurePrototypeScene();
             AssetDatabase.SaveAssets();
             Debug.Log("[ProjectSetup] done");
@@ -47,7 +48,7 @@ namespace Nendo.EditorTools
             }
             // WebGL 向けの軽い設定（設計 8.2）
             pipeline.supportsHDR = false;
-            pipeline.msaaSampleCount = 2;
+            pipeline.msaaSampleCount = 1; // WebGL で invalidateFramebuffer の警告が大量に出るため、MSAA は切る
             pipeline.shadowDistance = 40f;
             pipeline.shadowCascadeCount = 1;
             pipeline.renderScale = 1f;
@@ -104,6 +105,16 @@ namespace Nendo.EditorTools
             var so = new SerializedObject(ps[0]);
             var p = so.FindProperty("activeInputHandler");
             if (p != null) { p.intValue = 1; so.ApplyModifiedPropertiesWithoutUndo(); }
+        }
+
+        /// <summary>試作で使う質感（実行中に Shader.Find すると、ビルドでシェーダーが消えるため、アセットにしておく）。</summary>
+        static void EnsureMaterials()
+        {
+            const string path = "Assets/_Project/Resources/Mat_Grey.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetFloat("_Smoothness", 0.2f);
+            AssetDatabase.CreateAsset(m, path);
         }
 
         static void EnsurePrototypeScene()

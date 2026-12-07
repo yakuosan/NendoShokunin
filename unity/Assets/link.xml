@@ -1,0 +1,6 @@
+<!-- エンジンのコードを削る設定で、実行中にコードで作る部品が消えないようにする。
+     灰色の部屋や道具はコードで作るので、シーンに書かれていなくても残す。 -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+  <assembly fullname="UnityEngine.IMGUIModule" preserve="all"/>
+</linker>
