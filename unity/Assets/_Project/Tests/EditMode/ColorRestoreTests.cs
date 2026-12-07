@@ -52,7 +52,7 @@ namespace Nendo.Tests
             Assert.AreEqual(0f, l.Colorness(50, 0, 2f));
         }
 
-        [Test] // 泉は4つまで
+        [Test] // 色の輪は6つまで（村＋泉4つ＋予備）
         public void Restore_MaxFour()
         {
             var l = new ColorRestoreLogic();

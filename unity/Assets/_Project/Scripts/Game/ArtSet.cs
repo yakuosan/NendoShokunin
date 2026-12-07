@@ -18,7 +18,7 @@ namespace Nendo.Game
         }
 
         public List<Entry> models = new List<Entry>();
-        public Material terrain, water, grass, sky, stone, wood;
+        public Material terrain, water, grass, sky, stone, wood, glow;
 
         public GameObject Model(string name)
         {

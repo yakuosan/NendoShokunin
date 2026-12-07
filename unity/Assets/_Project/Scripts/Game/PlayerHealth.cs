@@ -65,14 +65,18 @@ namespace Nendo.Game
                 body.velocity = pendingKnock;
                 pendingKnock = Vector3.zero;
             }
-            if (Logic.Life != PlayerLife.Down && transform.position.y < FallY)
-            {
-                knead?.Interrupt();
-                Logic.Fell();
-            }
+            if (Logic.Life != PlayerLife.Down && transform.position.y < FallY) FellIn();
             Logic.Step(dt);
             if (Logic.Life == PlayerLife.Down) body.velocity = new Vector3(0, Mathf.Min(0, body.velocity.y), 0);
             if (Logic.RespawnNow) Respawn();
+        }
+
+        /// <summary>崖の下や川に落ちた（設計 4.3：最後に触った粘土の泉で復活）。</summary>
+        public void FellIn()
+        {
+            if (Logic.Life == PlayerLife.Down) return;
+            knead?.Interrupt();
+            Logic.Fell();
         }
 
         void Respawn()
@@ -90,6 +94,7 @@ namespace Nendo.Game
     /// </summary>
     public class ClaySpring : MonoBehaviour, ISimulated
     {
+        public string Id;             // 保存に使う名前（例：r1.spring1）
         public float Radius = 1.3f;   // SPEC-QUESTION: Q012 泉に触れたと判断する距離（仕様にない。仮の値）
         public bool IsCurrent { get; private set; }
         PlayerHealth player;
@@ -109,7 +114,10 @@ namespace Nendo.Game
             var d = player.transform.position - transform.position;
             bool touching = new Vector2(d.x, d.z).sqrMagnitude <= Radius * Radius && Mathf.Abs(d.y) < 1.5f;
             if (touching && (player.RespawnPoint - transform.position).sqrMagnitude > 0.01f)
+            {
                 player.RespawnPoint = transform.position + Vector3.up * 0.05f;
+                if (GameState.Instance != null && Id != null) GameState.Instance.Progress.LastSpring = Id;
+            }
             IsCurrent = (player.RespawnPoint - (transform.position + Vector3.up * 0.05f)).sqrMagnitude < 0.01f;
         }
 

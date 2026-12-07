@@ -10,7 +10,7 @@ namespace Nendo.Core
     /// </summary>
     public sealed class ColorRestoreLogic
     {
-        public const int MaxSpots = 4;          // 色の泉は4つ（地方1〜4）
+        public const int MaxSpots = 6;          // 村（はじめから色がある）＋色の泉4つ＋予備1
         public const float WaveSeconds = 4f;    // 設計 7.3：4秒かけて広がる
         const float Eps = 1e-4f;                // 0.02秒を足していくときの誤差の分
 
@@ -31,7 +31,7 @@ namespace Nendo.Core
         public bool Restore(string id, float x, float z, float radius, bool instant = false)
         {
             foreach (var s in spots) if (s.Id == id) return false;
-            if (spots.Count >= MaxSpots) throw new InvalidOperationException("色の泉は4つまで");
+            if (spots.Count >= MaxSpots) throw new InvalidOperationException("色の輪は6つまで");
             spots.Add(new Spot { Id = id, X = x, Z = z, TargetRadius = radius, Time = instant ? WaveSeconds : 0f });
             return true;
         }

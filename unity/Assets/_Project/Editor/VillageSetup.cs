@@ -47,6 +47,10 @@ namespace Nendo.EditorTools
             DynamicGI.UpdateEnvironment();
             var root = new GameObject("World").transform;
             var L = Village.Build(root, art);
+            var R1 = Region1.Build(root, art);
+            var color = new GameObject("ColorWorld").AddComponent<ColorWorld>();
+            color.Restore("village", Vector3.zero, VillageBootstrap.VillageColorRadius, instant: true);
+            color.Push();
             var hero = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Resources/Hero/Hero_A.prefab"), root);
             hero.transform.position = L.PlayerStart + new Vector3(0, 0, 4f);
             var enemy = (GameObject)Object.Instantiate(art.Model("Enemy_Nigori"), root);
@@ -63,6 +67,7 @@ namespace Nendo.EditorTools
                 cam.transform.position = pos;
                 cam.transform.LookAt(look);
                 L.Grass?.Draw(cam);
+                R1.Grass?.Draw(cam);
                 cam.Render();
                 RenderTexture.active = rt;
                 var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
@@ -72,6 +77,13 @@ namespace Nendo.EditorTools
             }
             Shot(new Vector3(0, 4.5f, -29f), new Vector3(0, 0.5f, -6f), "_a");   // 出発点から北（柵と的）
             Shot(new Vector3(-6f, 5.5f, -2f), new Vector3(1f, 0.5f, 18f), "_b");  // 的あてから高台と門
+            float cz = Region1.CenterZ;
+            Shot(new Vector3(0, 6f, 24f), new Vector3(0, 0.5f, 60f), "_c");               // 村の門から南（地方1は灰色）
+            Shot(new Vector3(6f, 7f, cz - 24f), new Vector3(-8f, 0f, cz - 4f), "_d");      // 川と橋
+            Shot(new Vector3(14f, 6f, cz + 1f), new Vector3(26f, 2f, cz + 14f), "_e");     // 滝と崖
+            color.Restore("green", Region1.World(Region1.Fountain), 70f, instant: true);
+            color.Push();
+            Shot(new Vector3(6f, 7f, cz - 24f), new Vector3(-8f, 0f, cz - 4f), "_f");      // 色が戻ったあと
             Debug.Log($"[VillageSetup] captured props {L.PropTriangles} tris, terrain {L.Terrain.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3} tris");
         }
 
@@ -92,6 +104,7 @@ namespace Nendo.EditorTools
             set.sky = AssetDatabase.LoadAssetAtPath<Material>($"{LookDev.WorldDir}/Sky.mat");
             set.stone = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/stone__8b8478.mat");
             set.wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/wood__7a4a2a.mat");
+            set.glow = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/glow__ffd36a.mat");
             EditorUtility.SetDirty(set);
             return set;
         }

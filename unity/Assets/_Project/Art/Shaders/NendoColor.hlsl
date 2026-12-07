@@ -4,15 +4,15 @@
 #ifndef NENDO_COLOR_INCLUDED
 #define NENDO_COLOR_INCLUDED
 
-float4 _ColorSpots[4];      // xyz 泉の位置、w 今の半径（0 ならまだ戻っていない）
-float4 _ColorSpotGlow[4];   // x 境目の光の強さ（広がっている間だけ 1）
+float4 _ColorSpots[6];      // xyz 泉の位置、w 今の半径（0 ならまだ戻っていない）
+float4 _ColorSpotGlow[6];   // x 境目の光の強さ（広がっている間だけ 1）
 float _NendoGreyOn;         // 1：色を奪われた世界の決まりを使う
 float _ColorEdge;           // 境目のぼかしの幅（m）
 
 float NendoColorness(float3 p)
 {
     float c = 0;
-    [unroll] for (int i = 0; i < 4; i++)
+    [unroll] for (int i = 0; i < 6; i++)
     {
         float r = _ColorSpots[i].w;
         if (r > 0)
@@ -28,7 +28,7 @@ float NendoColorness(float3 p)
 float NendoEdgeGlow(float3 p)
 {
     float g = 0;
-    [unroll] for (int i = 0; i < 4; i++)
+    [unroll] for (int i = 0; i < 6; i++)
     {
         float r = _ColorSpots[i].w;
         if (r > 0 && _ColorSpotGlow[i].x > 0)

@@ -61,7 +61,9 @@ namespace Nendo.Game
             Wall(root, "EdgeW", new Vector3(-PathHalf - 0.5f, 2f, 0), new Vector3(1, 6, 60));
             Wall(root, "EdgeE", new Vector3(PathHalf + 0.5f, 2f, 0), new Vector3(1, 6, 60));
             Wall(root, "EdgeS", new Vector3(0, 2f, -29.5f), new Vector3(24, 6, 1));
-            Wall(root, "EdgeN", new Vector3(0, 3f, 29.5f), new Vector3(24, 6, 1));
+            // 南の門（+z）だけ開ける。門の先は地方1（村のまわり）へ続く
+            Wall(root, "EdgeN_W", new Vector3(7f, 3f, 29.5f), new Vector3(10, 6, 1));
+            Wall(root, "EdgeN_E", new Vector3(-7f, 3f, 29.5f), new Vector3(10, 6, 1));
 
             // 1. 出発と粘土の泉（復活の場所）
             ClaySpring.Spawn(root, At(SpringPos));
@@ -153,23 +155,22 @@ namespace Nendo.Game
             // 三角形の数（読み取りできない形でも数えられる GetIndexCount を使う）
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
                 for (int i = 0; i < mf.sharedMesh.subMeshCount; i++) L.PropTriangles += (int)mf.sharedMesh.GetIndexCount(i) / 3;
-            if (solid)
-            {
-                var b = new Bounds();
-                bool any = false;
-                foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
-                if (any)
-                {
-                    var box = go.AddComponent<BoxCollider>();
-                    bool tree = model.StartsWith("Tree");
-                    // 木は幹だけ当たる。ほかは見た目の箱（向きをそろえて少し小さく）
-                    var size = go.transform.InverseTransformVector(b.size);
-                    size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
-                    if (tree) { box.size = new Vector3(0.6f, size.y, 0.6f); box.center = new Vector3(0, size.y * 0.5f, 0); }
-                    else { box.size = size * 0.9f; box.center = go.transform.InverseTransformPoint(b.center); }
-                }
-            }
+            if (solid) AddSolid(go, model.StartsWith("Tree"));
             return go;
+        }
+
+        /// <summary>モデルに当たりの箱を付ける。木は幹だけ。ほかは見た目の箱（少し小さく）。</summary>
+        public static void AddSolid(GameObject go, bool tree)
+        {
+            var b = new Bounds();
+            bool any = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+            if (!any) return;
+            var box = go.AddComponent<BoxCollider>();
+            var size = go.transform.InverseTransformVector(b.size);
+            size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+            if (tree) { box.size = new Vector3(0.6f, size.y, 0.6f); box.center = new Vector3(0, size.y * 0.5f, 0); }
+            else { box.size = size * 0.9f; box.center = go.transform.InverseTransformPoint(b.center); }
         }
 
         static void Post(Transform root, ArtSet art, Vector3 p)
