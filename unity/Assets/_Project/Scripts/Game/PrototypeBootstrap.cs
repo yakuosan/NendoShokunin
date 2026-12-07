@@ -8,6 +8,7 @@ namespace Nendo.Game
         void Awake()
         {
             var loop = new GameObject("SimLoop").AddComponent<SimLoop>();
+            new GameObject("Fx").AddComponent<FxPresenter>();
             loop.Source = new LiveInput();
             var root = new GameObject("World").transform;
             var start = Greybox.BuildRoom(root);

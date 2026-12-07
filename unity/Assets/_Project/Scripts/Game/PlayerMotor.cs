@@ -44,7 +44,10 @@ namespace Nendo.Game
 
         public void SimStep(in InputFrame input, float dt)
         {
+            bool wasGrounded = Grounded;
+            float fallSpeed = -body.velocity.y;
             Grounded = CheckGround();
+            if (Grounded && !wasGrounded && fallSpeed > 2f) Fx.Land?.Invoke(transform.position, fallSpeed);
             // カメラの向きに合わせて、入力を世界の向きに直す
             var yaw = Quaternion.Euler(0, input.camYaw, 0);
             bool canAct = health == null || health.CanAct;  // よろけ・つぶれている間は動けない

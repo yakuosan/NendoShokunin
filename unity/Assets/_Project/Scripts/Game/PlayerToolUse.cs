@@ -122,6 +122,7 @@ namespace Nendo.Game
                 if (h == null || !h.Alive || done.Contains(h)) continue;
                 done.Add(h);
                 h.TakeHit(ToolRules.Damage(tt, tool.size), transform.position);
+                Fx.RaiseHit(hits[i].ClosestPoint(center), tool.size);
             }
             if (ToolRules.UseOnce(tool)) Break(tool);
         }

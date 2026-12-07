@@ -46,7 +46,7 @@ namespace Nendo.Game
             if (ps.SphereCast(pos, radius, step.normalized, out var hit, step.magnitude, ~0, QueryTriggerInteraction.Ignore))
             {
                 var h = hit.collider.GetComponentInParent<IHittable>();
-                if (h != null && h.Alive) h.TakeHit(damage, pos);
+                if (h != null && h.Alive) { h.TakeHit(damage, pos); Fx.RaiseHit(hit.point, size); }
                 Land(hit.point);
                 return;
             }

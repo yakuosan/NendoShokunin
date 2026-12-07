@@ -34,7 +34,8 @@ namespace Nendo.Game
             if (Player == null) return;
             var d = Player.transform.position - transform.position;
             bool onTop = new Vector2(d.x, d.z).sqrMagnitude <= Radius * Radius && Mathf.Abs(d.y) < 0.6f;
-            Logic.Step(dt, onTop, Player.Gauge);
+            int got = Logic.Step(dt, onTop, Player.Gauge);
+            if (got > 0) Fx.Scoop?.Invoke(transform.position, got);
             if (Temporary && Logic.IsEmpty) { SimLoop.Instance?.Unregister(this); Destroy(gameObject); return; }
             if (visual)
             {

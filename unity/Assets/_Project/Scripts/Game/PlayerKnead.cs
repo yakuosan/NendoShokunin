@@ -40,7 +40,7 @@ namespace Nendo.Game
             if (buildTimer >= 0)
             {
                 buildTimer -= dt;
-                if (buildTimer < 0) { ToolsMade++; Equip(pending); }
+                if (buildTimer < 0) { ToolsMade++; Equip(pending); Fx.Made?.Invoke(transform.position); }
             }
 
             var hp = GetComponent<PlayerHealth>();

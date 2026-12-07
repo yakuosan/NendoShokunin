@@ -111,10 +111,27 @@ namespace Nendo.EditorTools
         static void EnsureMaterials()
         {
             const string path = "Assets/_Project/Resources/Mat_Grey.mat";
-            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.SetFloat("_Smoothness", 0.2f);
-            AssetDatabase.CreateAsset(m, path);
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) == null)
+            {
+                var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                m.SetFloat("_Smoothness", 0.2f);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            // 粒（T-015）。頂点の色を使う、光の影響を受けない半透明
+            const string ppath = "Assets/_Project/Resources/Mat_Particle.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(ppath) == null)
+            {
+                var pm = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                pm.SetFloat("_Surface", 1f);   // 半透明
+                pm.SetFloat("_Blend", 0f);     // アルファ
+                pm.SetOverrideTag("RenderType", "Transparent");
+                pm.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                pm.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                pm.SetInt("_ZWrite", 0);
+                pm.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                pm.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                AssetDatabase.CreateAsset(pm, ppath);
+            }
         }
 
         static void EnsurePrototypeScene()

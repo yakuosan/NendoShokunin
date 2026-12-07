@@ -38,6 +38,11 @@ namespace Nendo.Game
 
         readonly List<ISimulated> items = new List<ISimulated>();
         float accumulator;
+        float hitStop;   // 当たった瞬間に止める時間（現実の秒）。ステップを遅らせるだけで、結果は変わらない
+
+        /// <summary>ヒットストップ（T-015）。長い方を残す。</summary>
+        public void HitStop(float realSeconds) => hitStop = Mathf.Max(hitStop, realSeconds);
+        public bool InHitStop => hitStop > 0;
         const int MaxStepsPerFrame = 5;
 
         void Awake()
@@ -64,6 +69,7 @@ namespace Nendo.Game
         void Update()
         {
             if (Paused || Source == null) return;
+            if (hitStop > 0) { hitStop -= Time.unscaledDeltaTime; return; }
             accumulator += Time.unscaledDeltaTime * TimeScale;
             int n = 0;
             while (accumulator >= Step && n < MaxStepsPerFrame)

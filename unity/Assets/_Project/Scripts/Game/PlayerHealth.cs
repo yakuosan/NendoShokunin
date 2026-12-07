@@ -41,6 +41,7 @@ namespace Nendo.Game
         {
             if (!Logic.Hurt(damage)) return;
             knead?.Interrupt();
+            Fx.Hurt?.Invoke(transform.position);
             var away = transform.position - from;
             away.y = 0;
             pendingKnock = (away.sqrMagnitude > 0.001f ? away.normalized : -transform.forward) * 5f + Vector3.up * 2.5f;
@@ -132,12 +133,17 @@ namespace Nendo.Game
         }
     }
 
-    /// <summary>攻撃を受けたときの点滅と、べちゃっとつぶれる見た目（結果には関わらない）。</summary>
+    /// <summary>
+    /// 主人公の見た目の動き（結果には関わらない）：攻撃を受けたときの点滅、べちゃっとつぶれる、
+    /// 着地や攻撃を受けたときのつぶれと伸び（T-015）。
+    /// </summary>
     public class PlayerHurtFx : MonoBehaviour
     {
         PlayerHealth health;
         Transform visual;
         Vector3 baseScale;
+        float squash;      // 0〜1：横に広がって縦につぶれる
+        float stretch;     // 0〜1：縦にのびる
 
         void Start()
         {
@@ -145,6 +151,25 @@ namespace Nendo.Game
             visual = transform.Find("Visual");
             if (visual) baseScale = visual.localScale;
         }
+
+        void OnEnable()
+        {
+            Fx.Land += OnLand;
+            Fx.Hurt += OnHurt;
+            Fx.Made += OnMade;
+        }
+
+        void OnDisable()
+        {
+            Fx.Land -= OnLand;
+            Fx.Hurt -= OnHurt;
+            Fx.Made -= OnMade;
+        }
+
+        bool Mine(Vector3 p) => (p - transform.position).sqrMagnitude < 0.25f;
+        void OnLand(Vector3 p, float speed) { if (Mine(p)) squash = Mathf.Clamp01(0.4f + speed / 12f); }
+        void OnHurt(Vector3 p) { if (Mine(p)) squash = 0.8f; }
+        void OnMade(Vector3 p) { if (Mine(p)) stretch = 0.6f; }
 
         void Update()
         {
@@ -157,7 +182,11 @@ namespace Nendo.Game
                 visual.gameObject.SetActive(true);
                 return;
             }
-            visual.localScale = baseScale;
+            float dt = Time.unscaledDeltaTime;
+            squash = Mathf.Max(0, squash - dt / 0.15f * 0.6f);   // 設計 3.2：つぶれ 0.85、戻り 0.15秒
+            stretch = Mathf.Max(0, stretch - dt / 0.2f * 0.6f);
+            float sq = 0.15f * squash, st = 0.12f * stretch;
+            visual.localScale = new Vector3(baseScale.x * (1 + sq - st * 0.5f), baseScale.y * (1 - sq + st), baseScale.z * (1 + sq - st * 0.5f));
             // 無敵の間は点滅
             visual.gameObject.SetActive(l.Invincible <= 0 || Mathf.Repeat(Time.unscaledTime * 10f, 1f) > 0.35f);
         }

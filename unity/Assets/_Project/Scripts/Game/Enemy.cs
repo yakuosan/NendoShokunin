@@ -166,6 +166,7 @@ namespace Nendo.Game
             knock = away.sqrMagnitude > 0.001f ? away.normalized * 4f : Vector3.zero;
             if (Brain.TakeHit(damage, Tokens.Give))
             {
+                Fx.RaiseDefeat(transform.position);
                 Targets.Remove(this);
                 body.velocity = Vector3.zero;
                 knock = Vector3.zero;
