@@ -60,24 +60,29 @@ namespace Nendo.Game
             g.AddComponent<PlayerToolUse>();
             g.AddComponent<ToolVisual>();
             g.AddComponent<AimMarker>().Aim = g.GetComponent<PlayerAim>();
-            // 仮の見た目：カプセル（⑥ で粘土の主人公に置き換える）
-            var vis = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.Destroy(vis.GetComponent<Collider>());
-            vis.name = "Visual";
-            vis.transform.SetParent(g.transform, false);
-            float h = Tune.Data.player.capsuleHeight;
-            float r = Tune.Data.player.capsuleRadius;
-            vis.transform.localPosition = new Vector3(0, h * 0.5f, 0);
-            vis.transform.localScale = new Vector3(r * 2, h * 0.5f, r * 2);
-            var m = Grey(0.8f);
-            m.color = new Color(0.85f, 0.75f, 0.6f);
-            vis.GetComponent<Renderer>().sharedMaterial = m;
-            var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(nose.GetComponent<Collider>());
-            nose.transform.SetParent(g.transform, false);
-            nose.transform.localPosition = new Vector3(0, h * 0.75f, r);
-            nose.transform.localScale = new Vector3(0.15f, 0.1f, 0.2f);
-            nose.GetComponent<Renderer>().sharedMaterial = Grey(0.2f);
+            // 見た目：粘土の主人公（T-102）。プレハブがなければ、仮のカプセル
+            var heroPrefab = Resources.Load<GameObject>("Hero/Hero_A");
+            if (heroPrefab != null)
+            {
+                var vis = Object.Instantiate(heroPrefab, g.transform, false);
+                vis.name = "Visual";
+                vis.transform.localPosition = Vector3.zero;
+                g.AddComponent<HeroAnimDriver>();
+            }
+            else
+            {
+                var vis = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                Object.Destroy(vis.GetComponent<Collider>());
+                vis.name = "Visual";
+                vis.transform.SetParent(g.transform, false);
+                float h = Tune.Data.player.capsuleHeight;
+                float r = Tune.Data.player.capsuleRadius;
+                vis.transform.localPosition = new Vector3(0, h * 0.5f, 0);
+                vis.transform.localScale = new Vector3(r * 2, h * 0.5f, r * 2);
+                var m = Grey(0.8f);
+                m.color = new Color(0.85f, 0.75f, 0.6f);
+                vis.GetComponent<Renderer>().sharedMaterial = m;
+            }
             g.AddComponent<PlayerHurtFx>();
             return motor;
         }

@@ -36,6 +36,24 @@ namespace Nendo.EditorTools
             mi.importLights = false;
             mi.isReadable = false;
             mi.meshCompression = ModelImporterMeshCompression.Medium; // ビルドの大きさ（R-TECH-07）
+            bool rigged = assetPath.Contains("_Rig");
+            mi.animationType = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+            mi.importAnimation = rigged;
+        }
+
+        /// <summary>ずっと続く動き（立つ・走る・こねる）は繰り返す。</summary>
+        void OnPreprocessAnimation()
+        {
+            if (!assetPath.StartsWith(ModelDir)) return;
+            var mi = (ModelImporter)assetImporter;
+            var clips = mi.defaultClipAnimations;
+            foreach (var c in clips)
+            {
+                string n = c.name.Contains("|") ? c.name.Substring(c.name.LastIndexOf('|') + 1) : c.name;
+                c.name = n;
+                c.loopTime = n == "Idle" || n == "Run" || n == "Knead";
+            }
+            mi.clipAnimations = clips;
         }
 
         /// <summary>読み込んだあと、質感を「種類__色」の Nendo/Triplanar の質感に差しかえる。</summary>

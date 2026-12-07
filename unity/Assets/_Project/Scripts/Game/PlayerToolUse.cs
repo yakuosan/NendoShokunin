@@ -15,6 +15,7 @@ namespace Nendo.Game
         public string SwingingType { get; private set; }
         public int Swings { get; private set; }
         public int Throws { get; private set; }
+        public float LastSwingSeconds { get; private set; }
 
         PlayerKnead knead;
         PlayerMotor motor;
@@ -68,6 +69,7 @@ namespace Nendo.Game
                 swinging = tool;
                 SwingingType = tool.type;
                 swingTime = ToolRules.SwingSeconds(tt, tool.size);
+                LastSwingSeconds = swingTime;
                 hitAt = ToolRules.SwingHitAt(tt, tool.size);
                 busy = swingTime;
                 hitDone = false;

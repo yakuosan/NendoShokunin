@@ -9,6 +9,7 @@ namespace Nendo.Game
         PlayerKnead knead;
         PlayerToolUse use;
         Transform pivot, current;
+        bool onHand;   // 骨の手に持っているとき、振る動きは Animator に任せる
         string shownType;
         int shownSize = -1;
 
@@ -17,8 +18,20 @@ namespace Nendo.Game
             knead = GetComponent<PlayerKnead>();
             use = GetComponent<PlayerToolUse>();
             pivot = new GameObject("ToolPivot").transform;
-            pivot.SetParent(transform, false);
-            pivot.localPosition = new Vector3(0.38f, 0.75f, 0.1f);
+            var hand = FindDeep(transform, "Hand.R");
+            if (hand != null)
+            {
+                // 手の骨は、手首から指先の向き（Y）。道具の柄は、こぶしから前へ出す
+                onHand = true;
+                pivot.SetParent(hand, false);
+                pivot.localPosition = new Vector3(0, 0.06f, 0);
+                pivot.localRotation = Quaternion.Euler(90, 0, 0); // SPEC-QUESTION: Q014 手に持つ向き（見た目の調整）
+            }
+            else
+            {
+                pivot.SetParent(transform, false);
+                pivot.localPosition = new Vector3(0.38f, 0.75f, 0.1f);
+            }
         }
 
         void LateUpdate()
@@ -29,6 +42,7 @@ namespace Nendo.Game
             if (use != null && use.SwingProgress >= 0 && held == null) { type = use.SwingingType; size = shownSize; }
             if (type != shownType || size != shownSize) Rebuild(type, size);
             // 振る：後ろから前へ
+            if (onHand) return;
             float p = use != null ? use.SwingProgress : -1f;
             float ang = p < 0 ? 10f : Mathf.Lerp(-110f, 70f, Mathf.SmoothStep(0, 1, p));
             pivot.localRotation = Quaternion.Euler(ang, 0, 0);
@@ -59,6 +73,17 @@ namespace Nendo.Game
             {
                 Part(PrimitiveType.Cube, root, new Vector3(0, 0.3f, 0), new Vector3(0.2f, 0.6f, 0.2f) * k, clayCol);
             }
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t)
+            {
+                var f = FindDeep(c, name);
+                if (f != null) return f;
+            }
+            return null;
         }
 
         static void Part(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Color c)
