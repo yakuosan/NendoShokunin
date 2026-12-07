@@ -1,13 +1,12 @@
 namespace Nendo.Core
 {
     /// <summary>
-    /// 型の並び（円形メニューの順。上から時計回り。設計 4.1、モックの「こねる」画面と同じ）。
-    /// 8つ目までのうち、ばね・ブーメラン・おとり人形は隠れた型。
+    /// 型の並び（円形メニューの順。上から時計回り。設計 4.1）。
+    /// ばね・ブーメラン・おとり人形は隠れた型。
     /// </summary>
     public static class Molds
     {
-        // SPEC-QUESTION: Q006 仕様書は「型は全部で8つ」だが、ふつうの型6つ＋隠れた型3つで9つになる。
-        // 取りこぼしがないよう、円形メニューは9つ（40°ずつ）にしておく。
+        // 型は全部で9つ（R-WORLD-05、Q006 の回答）。円形メニューは 40°ずつ。
         public static readonly string[] Ring = { "ball", "hammer", "ladder", "board", "shield", "umbrella", "spring", "boomerang", "decoy" };
         public static float StepDeg => 360f / Ring.Length;
 

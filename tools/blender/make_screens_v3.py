@@ -236,7 +236,7 @@ for i, m in enumerate(menu):
         d.rounded_rectangle((90, y, 560, y + 92), radius=46, outline=ACCENT + (255,), width=5)
     d.text((140, y + 22), m, font=F(42), fill=INK + (255,))
     if sel:
-        d.text((340, y + 32), "色 35%・型 3/8", font=F(26), fill=(140, 125, 112, 255))
+        d.text((340, y + 32), "色 35%・型 3/9", font=F(26), fill=(140, 125, 112, 255))
 d.text((96, 1000), "画面のロゴは仮の文字。本番は tools で描いた絵にする", font=F(20), fill=(140, 125, 112, 255))
 tt = Image.alpha_composite(tt, L)
 save(tt, "画面_タイトル.png")
