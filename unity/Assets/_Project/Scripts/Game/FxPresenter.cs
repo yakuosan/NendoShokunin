@@ -30,6 +30,7 @@ namespace Nendo.Game
             Fx.Land += OnLand;
             Fx.Hurt += OnHurt;
             Fx.Made += OnMade;
+            Fx.ColorReturn += OnColorReturn;
         }
 
         void OnDisable()
@@ -40,6 +41,21 @@ namespace Nendo.Game
             Fx.Land -= OnLand;
             Fx.Hurt -= OnHurt;
             Fx.Made -= OnMade;
+            Fx.ColorReturn -= OnColorReturn;
+        }
+
+        // 色が戻るときの紙吹雪（R-ART-04）。いろいろな色の粒を、泉から高く吹き上げる
+        static readonly Color[] Confetti =
+        {
+            new Color(0.95f, 0.45f, 0.4f), new Color(0.98f, 0.8f, 0.3f), new Color(0.45f, 0.78f, 0.4f),
+            new Color(0.4f, 0.65f, 0.95f), new Color(0.85f, 0.5f, 0.85f), Color.white,
+        };
+
+        void OnColorReturn(Vector3 p)
+        {
+            for (int k = 0; k < Confetti.Length; k++)
+                Burst(bits, p + Vector3.up * 1.2f, 14, 7f, 0.1f, 0.2f, Confetti[k], 1.6f, true);
+            CameraRig.AddTrauma(0.35f);
         }
 
         void OnHit(Vector3 p, float k)

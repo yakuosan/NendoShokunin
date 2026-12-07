@@ -10,6 +10,7 @@ namespace Nendo.Game
             var loop = new GameObject("SimLoop").AddComponent<SimLoop>();
             new GameObject("Fx").AddComponent<FxPresenter>();
             new GameObject("PerfProbe").AddComponent<PerfProbe>();
+            new GameObject("ColorWorld").AddComponent<ColorWorld>().GreyWorld = false;   // 練習の部屋は灰色の質感を使わない
             loop.Source = new LiveInput();
             var root = new GameObject("World").transform;
             var start = Greybox.BuildRoom(root);

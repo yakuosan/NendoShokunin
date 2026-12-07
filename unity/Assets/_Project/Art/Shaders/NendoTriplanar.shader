@@ -16,6 +16,7 @@ Shader "Nendo/Triplanar"
         _ObjectSpace ("Object Space (0/1)", Float) = 0
         _Grey ("Grey (0=color, 1=grey)", Range(0, 1)) = 0
         _EmissionColor ("Emission", Color) = (0,0,0,0)
+        _WorldGrey ("Affected by grey world (0/1)", Float) = 1
     }
     SubShader
     {
@@ -37,6 +38,7 @@ Shader "Nendo/Triplanar"
             float _ObjectSpace;
             float _Grey;
             float4 _EmissionColor;
+        float _WorldGrey;
         CBUFFER_END
         ENDHLSL
 
@@ -51,6 +53,7 @@ Shader "Nendo/Triplanar"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/_Project/Art/Shaders/NendoColor.hlsl"
 
 
 
@@ -103,9 +106,7 @@ Shader "Nendo/Triplanar"
                 float3 nB = normalize(tX.zyx * w.x + tY.xzy * w.y + tZ.xyz * w.z);
                 float3 normalWS = _ObjectSpace > 0.5 ? normalize(TransformObjectToWorldNormal(nB)) : nB;
 
-                float3 albedo = _BaseColor.rgb * detail;
-                float g = dot(albedo, float3(0.299, 0.587, 0.114));
-                albedo = lerp(albedo, g.xxx * 1.05, _Grey);
+                float3 albedo = NendoApplyGrey(_BaseColor.rgb * detail, i.positionWS, _Grey, _WorldGrey);
 
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;

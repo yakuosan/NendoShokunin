@@ -41,6 +41,7 @@ Shader "Nendo/Foliage"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/_Project/Art/Shaders/NendoColor.hlsl"
 
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; float fog : TEXCOORD3; };
@@ -68,8 +69,7 @@ Shader "Nendo/Foliage"
                 clip(tex.a - _Cutoff);
                 float3 n = normalize(i.normalWS);
                 float3 albedo = _BaseColor.rgb * tex.rgb;
-                float g = dot(albedo, float3(0.299, 0.587, 0.114));
-                albedo = lerp(albedo, g.xxx * 1.05, _Grey);
+                albedo = NendoApplyGrey(albedo, i.positionWS, _Grey, 1);
                 Light L = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float ndl = saturate(dot(n, L.direction)) * 0.8 + 0.2;          // やわらかい光
                 float back = saturate(dot(-n, L.direction)) * _Translucency;    // 葉の裏から透ける光

@@ -22,6 +22,27 @@ namespace Nendo.EditorTools
                 AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceSynchronousImport);
             foreach (var g in AssetDatabase.FindAssets("t:Model", new[] { ModelDir }))
                 AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            ApplyWorldGrey();
+        }
+
+        /// <summary>
+        /// 灰色の世界の決まり（T-105、R-ART-02）：世界（地面・家・木・石など）は灰色になり、
+        /// 粘土（主人公・敵・道具）は灰色にならない。質感の名前の種類で決める。
+        /// </summary>
+        public static void ApplyWorldGrey()
+        {
+            foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { MatDir }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(g);
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null || !m.HasProperty("_WorldGrey")) continue;
+                string kind = m.name;
+                int sep = kind.IndexOf("__");
+                if (sep > 0) kind = kind.Substring(0, sep);
+                float wg = kind == "clay" || kind == "gloss" || kind == "glow" ? 0f : 1f;
+                if (m.GetFloat("_WorldGrey") != wg) { m.SetFloat("_WorldGrey", wg); EditorUtility.SetDirty(m); }
+            }
+            AssetDatabase.SaveAssets();
         }
 
         const string ModelDir = "Assets/_Project/Art/Models";
@@ -122,11 +143,20 @@ namespace Nendo.EditorTools
         {
             Directory.CreateDirectory(MatDir);
             string path = $"{MatDir}/{name}.mat";
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing != null) return existing;
             string kind = name, hex = "ffffff";
             int sep = name.IndexOf("__");
             if (sep > 0) { kind = name.Substring(0, sep); hex = name.Substring(sep + 2); }
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null)
+            {
+                // 前に作った質感にも、灰色の世界の決まりを入れる（T-105）
+                if (existing.HasProperty("_WorldGrey"))
+                {
+                    float wg = kind == "clay" || kind == "gloss" || kind == "glow" ? 0f : 1f;
+                    if (existing.GetFloat("_WorldGrey") != wg) { existing.SetFloat("_WorldGrey", wg); EditorUtility.SetDirty(existing); }
+                }
+                return existing;
+            }
             var col = ParseHex(hex);
             if (kind == "foliage") return CreateFoliage(path, col, "leafcard");
             var r = Rule(kind);
@@ -145,6 +175,8 @@ namespace Nendo.EditorTools
                 m.SetTexture("_NormalTex", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{r.tex}_n.png"));
             }
             if (kind == "glow") m.SetColor("_EmissionColor", col * 3f);
+            // 主人公・住人・敵・道具（粘土、目、光る目）は、色を奪われた世界でも色のまま（R-ART-02 は世界の話）
+            m.SetFloat("_WorldGrey", kind == "clay" || kind == "gloss" || kind == "glow" ? 0f : 1f);
             AssetDatabase.CreateAsset(m, path);
             return m;
         }

@@ -131,13 +131,34 @@ namespace Nendo.EditorTools
                 (x, z) => Mathf.Abs(z - (7f + 0.8f * Mathf.Sin(x * 0.18f))) > 1.6f, 99);
             var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             cam.targetTexture = rt;
-            int grassDrawn = grass.Draw(cam);
-            cam.Render();
-            RenderTexture.active = rt;
-            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-            t.Apply();
-            File.WriteAllBytes(outPath, t.EncodeToPNG());
+            int grassDrawn = 0;
+            void Shot(string path)
+            {
+                grassDrawn = grass.Draw(cam);
+                cam.Render();
+                RenderTexture.active = rt;
+                var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                t.Apply();
+                File.WriteAllBytes(path, t.EncodeToPNG());
+            }
+            if (System.Array.IndexOf(args, "-colorWave") >= 0)
+            {
+                // T-105：色が戻る様子。泉から 4秒かけて色が広がる（0, 1, 2, 4 秒）
+                var world = new GameObject("ColorWorld").AddComponent<ColorWorld>();
+                world.Logic.Restore("village", -1.5f, -3.5f, 45f);
+                float now = 0;
+                foreach (float at in new[] { 0f, 1f, 2f, 4f })
+                {
+                    while (now < at - 1e-4f) { world.Logic.Step(0.02f); now += 0.02f; }
+                    world.Push();
+                    Shot(outPath.Replace(".png", $"_{at:0}s.png"));
+                }
+                world.GreyWorld = false;
+                world.Push();
+                Shader.SetGlobalFloat("_NendoGreyOn", 0f);
+            }
+            else Shot(outPath);
             int terrainTris = terrain.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
             Debug.Log($"[LookDev] saved {outPath} props {tris} tris, terrain {terrainTris} tris, grass {grassDrawn}/{grass.Count} clumps x4 tris = {grassDrawn * 4}");
         }

@@ -15,6 +15,13 @@ namespace Nendo.Game
         public static System.Action<Vector3> Hurt;              // 主人公が攻撃を受けた
         public static System.Action<Vector3> Made;              // 道具ができた
         public static System.Action<Vector3> Tumble;            // 主人公がぐにゃっと転んだ
+        public static System.Action<Vector3> ColorReturn;       // 色の泉を取り戻した（紙吹雪）
+
+        public static void RaiseColorReturn(Vector3 p)
+        {
+            SimLoop.Instance?.HitStop(0.12f);
+            ColorReturn?.Invoke(p);
+        }
 
         // 演出の強さ（見た目だけ。SPEC-QUESTION: Q013 仕様にない。仮の値）
         public const float HitStopBase = 0.05f;      // 当たったときに止める時間（現実の秒）
@@ -34,6 +41,6 @@ namespace Nendo.Game
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Hit = null; Defeat = null; Scoop = null; Land = null; Hurt = null; Made = null; Tumble = null; }
+        static void Reset() { Hit = null; Defeat = null; Scoop = null; Land = null; Hurt = null; Made = null; Tumble = null; ColorReturn = null; }
     }
 }

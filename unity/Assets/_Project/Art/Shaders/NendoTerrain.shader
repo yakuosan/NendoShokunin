@@ -43,6 +43,7 @@ Shader "Nendo/Terrain"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/_Project/Art/Shaders/NendoColor.hlsl"
 
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct V { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; };
@@ -90,8 +91,7 @@ Shader "Nendo/Terrain"
                 float3 nG = TriNormal(TEXTURE2D_ARGS(_GroundNormal, sampler_GroundNormal), i.positionWS, n, w, _GroundScale);
                 float3 nR = TriNormal(TEXTURE2D_ARGS(_RockNormal, sampler_RockNormal), i.positionWS, n, w, _RockScale);
                 float3 nW = normalize(lerp(nG, nR, rockK));
-                float g = dot(albedo, float3(0.299, 0.587, 0.114));
-                albedo = lerp(albedo, g.xxx * 1.05, _Grey);
+                albedo = NendoApplyGrey(albedo, i.positionWS, _Grey, 1);
 
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;

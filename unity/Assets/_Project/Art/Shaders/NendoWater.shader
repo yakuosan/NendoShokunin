@@ -24,6 +24,7 @@ Shader "Nendo/Water"
             #pragma fragment frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/_Project/Art/Shaders/NendoColor.hlsl"
             TEXTURE2D(_NormalTex); SAMPLER(sampler_NormalTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _ShallowColor, _SkyColor, _NormalTex_ST, _Flow;
@@ -51,8 +52,7 @@ Shader "Nendo/Water"
                 Light L = GetMainLight();
                 float spec = pow(saturate(dot(reflect(-L.direction, n), vd)), 120) * 2;
                 float3 c = lerp(_ShallowColor.rgb * (SampleSH(n) + L.color * 0.6), _SkyColor.rgb, fres) + L.color * spec;
-                float g = dot(c, float3(0.299, 0.587, 0.114));
-                c = lerp(c, g.xxx, _Grey);
+                c = NendoApplyGrey(c, i.positionWS, _Grey, 1);
                 c = MixFog(c, i.fog);
                 return float4(c, lerp(_ShallowColor.a, 1, fres));
             }
