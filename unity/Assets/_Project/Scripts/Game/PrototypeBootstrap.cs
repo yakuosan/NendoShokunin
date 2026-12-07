@@ -15,6 +15,10 @@ namespace Nendo.Game
             var clay = player.GetComponent<PlayerClay>();
             ClayPuddle.Spawn(root, new Vector3(3, 0.02f, -3), clay);
             ClayPuddle.Spawn(root, new Vector3(-4, 0.02f, -2), clay);
+            // 的あて（練習の広場）
+            firstTarget = PracticeTarget.Spawn(root, new Vector3(4.2f, 0, -1.4f)); // 粘土だまりの近く
+            PracticeTarget.Spawn(root, new Vector3(-3, 0, 10));
+            PracticeTarget.Spawn(root, new Vector3(4, 0, 14));
             var cam = Camera.main;
             if (cam == null)
             {
@@ -27,6 +31,7 @@ namespace Nendo.Game
         }
 
         PlayerMotor player;
+        PracticeTarget firstTarget;
 
         // 試作の確かめ用の表示（⑥ で消す）
         void OnGUI()
@@ -38,7 +43,7 @@ namespace Nendo.Game
             GUI.Box(new Rect(8, 8, 640, 28), GUIContent.none);
             GUI.color = Color.white;
             GUI.Label(new Rect(14, 12, 640, 24),
-                $"pos {p.x:F2},{p.y:F2},{p.z:F2}  yaw {i.camYaw:F0} pitch {i.camPitch:F0}  grounded {player.Grounded}  step {SimLoop.Instance.StepCount}  clay {player.GetComponent<PlayerClay>().Gauge.Amount}  tool {HeldText()}");
+                $"pos {p.x:F2},{p.y:F2},{p.z:F2}  yaw {i.camYaw:F0} pitch {i.camPitch:F0}  grounded {player.Grounded}  step {SimLoop.Instance.StepCount}  clay {player.GetComponent<PlayerClay>().Gauge.Amount}  tool {HeldText()} swings {player.GetComponent<PlayerToolUse>().Swings} hits {firstTarget?.Hits}");
         }
 
         string HeldText()
@@ -62,7 +67,7 @@ namespace Nendo.Game
                     lastLogged = st / 100;
                     var p = player.transform.position;
                     var i = SimLoop.Instance.LastInput;
-                    Debug.Log($"[proto] step {st} pos {p.x:F2},{p.y:F2},{p.z:F2} move {i.moveX:F1},{i.moveY:F1} btn {i.buttons} grounded {player.Grounded} clay {player.GetComponent<PlayerClay>().Gauge.Amount} tool {HeldText()}");
+                    Debug.Log($"[proto] step {st} pos {p.x:F2},{p.y:F2},{p.z:F2} move {i.moveX:F1},{i.moveY:F1} btn {i.buttons} grounded {player.Grounded} clay {player.GetComponent<PlayerClay>().Gauge.Amount} tool {HeldText()} swings {player.GetComponent<PlayerToolUse>().Swings} hits {firstTarget?.Hits}");
                 }
             }
             // マウスで見回すために、クリックでポインタを固定する（設計 4）

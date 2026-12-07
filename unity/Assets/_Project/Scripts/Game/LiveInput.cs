@@ -40,9 +40,9 @@ namespace Nendo.Game
             if (mouse != null)
             {
                 var d = mouse.delta.ReadValue();
-                bool knead = mouse.rightButton.isPressed;
+                bool knead = Held(mouse.rightButton);
                 if (knead) sel += d; else look += d * LookSensitivity * 10f;
-                if (mouse.leftButton.isPressed) buttons |= (int)Buttons.Use;
+                if (Held(mouse.leftButton)) buttons |= (int)Buttons.Use;
                 if (knead) buttons |= (int)Buttons.Knead;
             }
             Yaw += look.x * 0.1f;

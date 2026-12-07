@@ -40,7 +40,7 @@ namespace Nendo.Game
             if (buildTimer >= 0)
             {
                 buildTimer -= dt;
-                if (buildTimer < 0) Give(pending);
+                if (buildTimer < 0) { ToolsMade++; Equip(pending); }
             }
 
             if (down && !wasDown && Logic.Begin())
@@ -75,11 +75,11 @@ namespace Nendo.Game
             motor.SpeedScale = 1f;
         }
 
-        void Give(ToolInstance tool)
+        /// <summary>道具を手に持つ（作ったとき、落ちた道具を拾ったとき）。</summary>
+        public void Equip(ToolInstance tool)
         {
             var old = Held;
             Held = tool;
-            ToolsMade++;
             buildTimer = -1;
             OnToolMade?.Invoke(tool, old);
         }

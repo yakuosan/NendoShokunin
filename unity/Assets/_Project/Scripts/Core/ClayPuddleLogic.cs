@@ -14,11 +14,15 @@ namespace Nendo.Core
         float standTimer;
         float refillTimer;
 
-        public ClayPuddleLogic(ClayTuning tuning, int capacity = -1)
+        /// <summary>道具が崩れてできた粘土だまりは、使い切ると消える（元に戻らない）。</summary>
+        public bool Temporary { get; }
+
+        public ClayPuddleLogic(ClayTuning tuning, int capacity = -1, bool temporary = false)
         {
             t = tuning;
             Capacity = capacity > 0 ? capacity : t.puddleAmount;
             Amount = Capacity;
+            Temporary = temporary;
         }
 
         public bool IsEmpty => Amount <= 0;
@@ -28,6 +32,7 @@ namespace Nendo.Core
         {
             if (IsEmpty)
             {
+                if (Temporary) return 0;
                 refillTimer += dt;
                 if (refillTimer >= t.puddleRefillSeconds) { Amount = Capacity; refillTimer = 0; }
                 standTimer = 0;

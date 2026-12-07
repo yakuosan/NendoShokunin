@@ -8,6 +8,7 @@ namespace Nendo.Game
     {
         public float Radius = 1.0f;     // SPEC-QUESTION: Q005 粘土だまりの大きさ（仕様にない。仮の値）
         public int Capacity = -1;       // -1 なら tuning の puddleAmount
+        public bool Temporary;          // 道具が崩れてできた粘土だまり（使い切ると消える）
         public PlayerClay Player;
         public ClayPuddleLogic Logic { get; private set; }
         Transform visual;
@@ -15,7 +16,7 @@ namespace Nendo.Game
 
         void Awake()
         {
-            Logic = new ClayPuddleLogic(Tune.Data.clay, Capacity);
+            Logic = new ClayPuddleLogic(Tune.Data.clay, Capacity, Temporary);
             visual = transform.childCount > 0 ? transform.GetChild(0) : null;
             if (visual) fullScale = visual.localScale;
         }
@@ -34,6 +35,7 @@ namespace Nendo.Game
             var d = Player.transform.position - transform.position;
             bool onTop = new Vector2(d.x, d.z).sqrMagnitude <= Radius * Radius && Mathf.Abs(d.y) < 0.6f;
             Logic.Step(dt, onTop, Player.Gauge);
+            if (Temporary && Logic.IsEmpty) { SimLoop.Instance?.Unregister(this); Destroy(gameObject); return; }
             if (visual)
             {
                 float k = Logic.IsEmpty ? 0.15f : 0.35f + 0.65f * Logic.Amount / Logic.Capacity;
@@ -42,9 +44,10 @@ namespace Nendo.Game
         }
 
         /// <summary>灰色の部屋に置く、試作用の粘土だまり。</summary>
-        public static ClayPuddle Spawn(Transform parent, Vector3 pos, PlayerClay player)
+        public static ClayPuddle Spawn(Transform parent, Vector3 pos, PlayerClay player, int capacity = -1, bool temporary = false)
         {
             var g = new GameObject("ClayPuddle");
+            g.SetActive(false);
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
             var vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -56,6 +59,10 @@ namespace Nendo.Game
             vis.GetComponent<Renderer>().sharedMaterial = m;
             var p = g.AddComponent<ClayPuddle>();
             p.Player = player;
+            p.Capacity = capacity;
+            p.Temporary = temporary;
+            if (temporary) vis.transform.localScale = new Vector3(1.2f, 0.04f, 1.2f);
+            g.SetActive(true); // Awake は、値を入れてから
             return p;
         }
     }

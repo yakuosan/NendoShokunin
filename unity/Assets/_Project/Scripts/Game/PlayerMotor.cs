@@ -69,6 +69,16 @@ namespace Nendo.Game
             prevButtons = input.buttons;
         }
 
+        /// <summary>すぐにその向きを向く（道具を使うとき）。</summary>
+        public void Face(Vector3 dir)
+        {
+            dir.y = 0;
+            if (dir.sqrMagnitude < 0.0001f) return;
+            Facing = dir.normalized;
+            body.MoveRotation(Quaternion.LookRotation(Facing, Vector3.up));
+            body.rotation = Quaternion.LookRotation(Facing, Vector3.up);
+        }
+
         bool CheckGround()
         {
             var origin = body.position + Vector3.up * (t.capsuleRadius + 0.05f);
