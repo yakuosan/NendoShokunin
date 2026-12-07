@@ -32,7 +32,15 @@ namespace Nendo.Game
             cap.height = t.capsuleHeight;
             cap.radius = t.capsuleRadius;
             cap.center = new Vector3(0, t.capsuleHeight * 0.5f, 0);
+            // 体は摩擦なし（T-106）：壁や段に押しつけたままでも、ジャンプで上がれるように。止まるのは速さの計算で行う
+            cap.sharedMaterial = NoFriction ??= new PhysicMaterial("PlayerNoFriction")
+            {
+                dynamicFriction = 0, staticFriction = 0,
+                frictionCombine = PhysicMaterialCombine.Minimum, bounceCombine = PhysicMaterialCombine.Minimum,
+            };
         }
+
+        static PhysicMaterial NoFriction;
 
         void OnEnable() { if (SimLoop.Instance) SimLoop.Instance.Register(this); }
         void Start()
@@ -63,7 +71,9 @@ namespace Nendo.Game
             var target = move * (t.walkSpeed * SpeedScale);
             var v = body.velocity;
             var horiz = new Vector3(v.x, 0, v.z);
-            horiz = Vector3.MoveTowards(horiz, target, (canAct ? Accel : Accel * 0.25f) * dt); // 吹き飛びは少し残す
+            // 吹き飛びは空中では少し残す。地面では、体の摩擦がない分、ここで止める
+            float accel = canAct ? Accel : Grounded ? Accel : Accel * 0.25f;
+            horiz = Vector3.MoveTowards(horiz, target, accel * dt);
             v.x = horiz.x;
             v.z = horiz.z;
 

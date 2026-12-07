@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using System.IO;
+using Nendo.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Nendo.EditorTools
+{
+    /// <summary>
+    /// 村（地方0）の場面と、場面で使うモデルの一覧を作る（T-106）。
+    /// tools/unity.sh -quit -executeMethod Nendo.EditorTools.VillageSetup.Run
+    /// </summary>
+    public static class VillageSetup
+    {
+        public const string VillageScene = "Assets/_Project/Scenes/Village.unity";
+        const string ArtSetPath = LookDev.WorldDir + "/ArtSet.asset";
+        static readonly string[] Models = { "House", "Tree_Cards", "Tree_Cards_B", "Fence", "Crate", "Barrel", "Rock", "ClayPuddle", "ClaySpring", "Enemy_Nigori" };
+
+        public static void Run()
+        {
+            AssetDatabase.Refresh();
+            ShaderUtil.allowAsyncCompilation = false;
+            NendoModelPostprocessor.ReimportArt();
+            LookDev.EnsureWorldMaterials();
+            EnsureArtSet();
+            EnsureScene();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[VillageSetup] done");
+        }
+
+        /// <summary>村の見た目の確かめ（2つの視点）。-previewOut の名前に _a / _b を付けて保存する。</summary>
+        public static void Capture()
+        {
+            string outPath = null;
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-previewOut") outPath = args[i + 1];
+            outPath = outPath ?? Path.GetFullPath("village.png");
+            Run();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var art = ArtSet.Load();
+            Atmosphere.Apply(art.sky);
+            var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            sh.AddAmbientLight(new Color(0.55f, 0.6f, 0.65f));
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
+            RenderSettings.ambientProbe = sh;
+            DynamicGI.UpdateEnvironment();
+            var root = new GameObject("World").transform;
+            var L = Village.Build(root, art);
+            var hero = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Resources/Hero/Hero_A.prefab"), root);
+            hero.transform.position = L.PlayerStart + new Vector3(0, 0, 4f);
+            var enemy = (GameObject)Object.Instantiate(art.Model("Enemy_Nigori"), root);
+            enemy.transform.position = new Vector3(Village.EnemyPos.x, Village.Height(Village.EnemyPos.x, Village.EnemyPos.z), Village.EnemyPos.z);
+            enemy.transform.rotation = Quaternion.Euler(0, 180, 0);
+            var cam = new GameObject("Cam").AddComponent<Camera>();
+            cam.fieldOfView = 55;
+            cam.farClipPlane = 200;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            cam.targetTexture = rt;
+            void Shot(Vector3 pos, Vector3 look, string suffix)
+            {
+                cam.transform.position = pos;
+                cam.transform.LookAt(look);
+                L.Grass?.Draw(cam);
+                cam.Render();
+                RenderTexture.active = rt;
+                var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                t.Apply();
+                File.WriteAllBytes(outPath.Replace(".png", suffix + ".png"), t.EncodeToPNG());
+            }
+            Shot(new Vector3(0, 4.5f, -29f), new Vector3(0, 0.5f, -6f), "_a");   // 出発点から北（柵と的）
+            Shot(new Vector3(-6f, 5.5f, -2f), new Vector3(1f, 0.5f, 18f), "_b");  // 的あてから高台と門
+            Debug.Log($"[VillageSetup] captured props {L.PropTriangles} tris, terrain {L.Terrain.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3} tris");
+        }
+
+        public static ArtSet EnsureArtSet()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<ArtSet>(ArtSetPath);
+            if (set == null) { set = ScriptableObject.CreateInstance<ArtSet>(); AssetDatabase.CreateAsset(set, ArtSetPath); }
+            set.models = new List<ArtSet.Entry>();
+            foreach (var m in Models)
+            {
+                var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Art/Models/{m}.fbx");
+                if (go != null) set.models.Add(new ArtSet.Entry { name = m, model = go });
+                else Debug.LogWarning($"[VillageSetup] model not found: {m}");
+            }
+            set.terrain = AssetDatabase.LoadAssetAtPath<Material>($"{LookDev.WorldDir}/Terrain.mat");
+            set.water = AssetDatabase.LoadAssetAtPath<Material>($"{LookDev.WorldDir}/Water.mat");
+            set.grass = AssetDatabase.LoadAssetAtPath<Material>($"{LookDev.WorldDir}/Grass.mat");
+            set.sky = AssetDatabase.LoadAssetAtPath<Material>($"{LookDev.WorldDir}/Sky.mat");
+            set.stone = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/stone__8b8478.mat");
+            set.wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/wood__7a4a2a.mat");
+            EditorUtility.SetDirty(set);
+            return set;
+        }
+
+        static void EnsureScene()
+        {
+            var scene = File.Exists(VillageScene)
+                ? EditorSceneManager.OpenScene(VillageScene, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            if (Object.FindObjectOfType<VillageBootstrap>() == null)
+                new GameObject("Bootstrap").AddComponent<VillageBootstrap>();
+            // 太陽は Atmosphere が作るので、はじめからある光は消す
+            foreach (var l in Object.FindObjectsOfType<Light>()) Object.DestroyImmediate(l.gameObject);
+            EditorSceneManager.SaveScene(scene, VillageScene);
+            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            list.RemoveAll(x => x.path == VillageScene);
+            list.Insert(0, new EditorBuildSettingsScene(VillageScene, true));
+            if (!list.Exists(x => x.path == ProjectSetup.PrototypeScene)) list.Add(new EditorBuildSettingsScene(ProjectSetup.PrototypeScene, true));
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+    }
+}

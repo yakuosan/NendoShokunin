@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0aa9b621d9c7148f98010077af7f5d9b, type: 3}
+  m_Name: ArtSet
+  m_EditorClassIdentifier: 
+  models:
+  - name: House
+    model: {fileID: 919132149155446097, guid: 06dd169168b8841a6b5356574c7e932e, type: 3}
+  - name: Tree_Cards
+    model: {fileID: 919132149155446097, guid: 47ad9d4b3f1b945929555f6f4225daac, type: 3}
+  - name: Tree_Cards_B
+    model: {fileID: 919132149155446097, guid: 2ed834e2885d14ac5876ca259ee1a502, type: 3}
+  - name: Fence
+    model: {fileID: 919132149155446097, guid: 7e2be9adc08fa48bcbf2a8cf925a9ea8, type: 3}
+  - name: Crate
+    model: {fileID: 919132149155446097, guid: 0ef0307bbf81c47709dc2d3083f92b0e, type: 3}
+  - name: Barrel
+    model: {fileID: 919132149155446097, guid: 0e9a64bec744b4c018b904386bf16c48, type: 3}
+  - name: Rock
+    model: {fileID: 919132149155446097, guid: e51223eeb47ac4598a2da4f3b9bf5a59, type: 3}
+  - name: ClayPuddle
+    model: {fileID: 919132149155446097, guid: 1e8a0416fa4274c34ad590948749127e, type: 3}
+  - name: ClaySpring
+    model: {fileID: 919132149155446097, guid: 1e7daee8ac2fd458c82dc9018c33d78b, type: 3}
+  - name: Enemy_Nigori
+    model: {fileID: 919132149155446097, guid: 4b193f47fa36441d38184a7b3f0888f6, type: 3}
+  terrain: {fileID: 2100000, guid: 2815862b20bca4bbe80cdbdc22d8b129, type: 2}
+  water: {fileID: 2100000, guid: edb8bbb2b42274d40bd93b8af85ba99f, type: 2}
+  grass: {fileID: 2100000, guid: 8b61f98be0bfa4f5da0f40536e892d7f, type: 2}
+  sky: {fileID: 2100000, guid: bad12aae08daa4ab99889ec39e6b6693, type: 2}
+  stone: {fileID: 2100000, guid: 8aea6cdea1c9f4b4692c8dfd14d78a4e, type: 2}
+  wood: {fileID: 2100000, guid: 189e9325ffed842d78652a883351ad2d, type: 2}

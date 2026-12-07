@@ -147,7 +147,10 @@ namespace Nendo.EditorTools
                 new GameObject("Bootstrap").AddComponent<Nendo.Game.PrototypeBootstrap>();
             }
             EditorSceneManager.SaveScene(scene, PrototypeScene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(PrototypeScene, true) };
+            // 村の場面（T-106）を先頭に、試作の場面はうしろに置く
+            var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!list.Exists(x => x.path == PrototypeScene)) list.Add(new EditorBuildSettingsScene(PrototypeScene, true));
+            EditorBuildSettings.scenes = list.ToArray();
         }
     }
 }
