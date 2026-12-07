@@ -25,7 +25,7 @@ namespace Nendo.UI
         readonly Dictionary<TouchZone, Image> buttonImages = new Dictionary<TouchZone, Image>();
         Canvas canvas;
         RectTransform stickBase, stickKnob;
-        static Sprite circle, ring;
+        internal static Sprite circle, ring;
 
         // WebGL では最初に触るまで Touchscreen ができないことがあるので、ボタンを出すかどうかは端末の種類で決める
         public static bool ShouldShow() => Application.isMobilePlatform;
@@ -154,7 +154,7 @@ namespace Nendo.UI
             stickBase.gameObject.SetActive(false);
         }
 
-        static Image MakeImage(Transform parent, string name, Sprite sprite, Vector2 anchor)
+        internal static Image MakeImage(Transform parent, string name, Sprite sprite, Vector2 anchor)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
@@ -205,7 +205,7 @@ namespace Nendo.UI
             dot.color = c;
         }
 
-        static void EnsureSprites()
+        internal static void EnsureSprites()
         {
             if (circle != null) return;
             circle = MakeCircle(256, 0f);

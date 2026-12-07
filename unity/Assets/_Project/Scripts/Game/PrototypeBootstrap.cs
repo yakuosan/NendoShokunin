@@ -12,6 +12,9 @@ namespace Nendo.Game
             var root = new GameObject("World").transform;
             var start = Greybox.BuildRoom(root);
             var player = Greybox.SpawnPlayer(root, start);
+            var clay = player.GetComponent<PlayerClay>();
+            ClayPuddle.Spawn(root, new Vector3(3, 0.02f, -3), clay);
+            ClayPuddle.Spawn(root, new Vector3(-4, 0.02f, -2), clay);
             var cam = Camera.main;
             if (cam == null)
             {
@@ -35,7 +38,15 @@ namespace Nendo.Game
             GUI.Box(new Rect(8, 8, 640, 28), GUIContent.none);
             GUI.color = Color.white;
             GUI.Label(new Rect(14, 12, 640, 24),
-                $"pos {p.x:F2},{p.y:F2},{p.z:F2}  yaw {i.camYaw:F0} pitch {i.camPitch:F0}  grounded {player.Grounded}  step {SimLoop.Instance.StepCount}");
+                $"pos {p.x:F2},{p.y:F2},{p.z:F2}  yaw {i.camYaw:F0} pitch {i.camPitch:F0}  grounded {player.Grounded}  step {SimLoop.Instance.StepCount}  clay {player.GetComponent<PlayerClay>().Gauge.Amount}  tool {HeldText()}");
+        }
+
+        string HeldText()
+        {
+            var k = player.GetComponent<PlayerKnead>();
+            if (k == null || k.Logic == null) return "-";
+            if (k.Logic.Active) return $"kneading {Nendo.Core.Molds.Ring[k.Logic.Selected]} size {k.Logic.Size}";
+            return k.Held == null ? "none" : $"{k.Held.type} size {k.Held.size} uses {k.Held.usesLeft}";
         }
 
         int lastLogged = -1;
@@ -51,7 +62,7 @@ namespace Nendo.Game
                     lastLogged = st / 100;
                     var p = player.transform.position;
                     var i = SimLoop.Instance.LastInput;
-                    Debug.Log($"[proto] step {st} pos {p.x:F2},{p.y:F2},{p.z:F2} move {i.moveX:F1},{i.moveY:F1} btn {i.buttons} grounded {player.Grounded}");
+                    Debug.Log($"[proto] step {st} pos {p.x:F2},{p.y:F2},{p.z:F2} move {i.moveX:F1},{i.moveY:F1} btn {i.buttons} grounded {player.Grounded} clay {player.GetComponent<PlayerClay>().Gauge.Amount} tool {HeldText()}");
                 }
             }
             // マウスで見回すために、クリックでポインタを固定する（設計 4）

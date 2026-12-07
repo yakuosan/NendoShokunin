@@ -53,6 +53,8 @@ namespace Nendo.Game
             g.AddComponent<Rigidbody>();
             g.AddComponent<CapsuleCollider>();
             var motor = g.AddComponent<PlayerMotor>();
+            g.AddComponent<PlayerClay>();
+            g.AddComponent<PlayerKnead>();
             // 仮の見た目：カプセル（⑥ で粘土の主人公に置き換える）
             var vis = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             Object.Destroy(vis.GetComponent<Collider>());
