@@ -11,8 +11,12 @@ namespace Nendo.Game
     }
 
     /// <summary>的あての的（練習の広場、設計 7.2）。当たった数を数え、当たると少し揺れる。</summary>
-    public class PracticeTarget : MonoBehaviour, IHittable
+    public class PracticeTarget : MonoBehaviour, ITargetable
     {
+        public Vector3 AimPoint => transform.position;
+        public Vector3 MarkerPoint => transform.position + Vector3.up * 1.4f;
+        void OnEnable() => Targets.Add(this);
+        void OnDisable() => Targets.Remove(this);
         public int Hits { get; private set; }
         public int DamageTaken { get; private set; }
         public bool Alive => true;

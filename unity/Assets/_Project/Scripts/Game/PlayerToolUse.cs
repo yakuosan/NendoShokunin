@@ -15,11 +15,11 @@ namespace Nendo.Game
         public string SwingingType { get; private set; }
         public int Swings { get; private set; }
         public int Throws { get; private set; }
-        public System.Func<Vector3> AimDirection;  // T-012 の自動の狙い。null ならカメラの向き
 
         PlayerKnead knead;
         PlayerMotor motor;
         PlayerClay clay;
+        PlayerAim aim;
         int prevButtons;
         float busy, swingTime, hitAt;
         bool hitDone;
@@ -31,6 +31,7 @@ namespace Nendo.Game
             knead = GetComponent<PlayerKnead>();
             motor = GetComponent<PlayerMotor>();
             clay = GetComponent<PlayerClay>();
+            aim = GetComponent<PlayerAim>();
             SimLoop.Instance?.Register(this);
         }
 
@@ -57,8 +58,9 @@ namespace Nendo.Game
             var tool = knead != null ? knead.Held : null;
             if (!pressed || tool == null || (knead.Logic != null && knead.Logic.Active)) return;
             var tt = Tune.Data.Tool(tool.type);
-            var aim = Aim(input);
-            motor.Face(aim);
+            var target = aim != null ? aim.Evaluate(input.camYaw) : null;
+            var dir = Aim(input, target);
+            motor.Face(dir);
             if (tt.use == "swing")
             {
                 swinging = tool;
@@ -67,15 +69,23 @@ namespace Nendo.Game
                 hitAt = ToolRules.SwingHitAt(tt, tool.size);
                 busy = swingTime;
                 hitDone = false;
-                swingDir = aim;
+                swingDir = dir;
                 SwingProgress = 0;
                 Swings++;
             }
             else if (tt.use == "throw")
             {
-                var start = transform.position + Vector3.up * 1.1f + aim * 0.75f;
-                var up = Quaternion.AngleAxis(-ToolRules.ThrowAngleDeg, Vector3.Cross(Vector3.up, aim).normalized);
-                var vel = up * aim * ToolRules.ThrowSpeed(tt, tool.size);
+                var start = transform.position + Vector3.up * 1.1f + dir * 0.75f;
+                float speed = ToolRules.ThrowSpeed(tt, tool.size);
+                float angle = ToolRules.ThrowAngleDeg;
+                if (target != null)
+                {
+                    // 狙った相手に届く角度で投げる（R-INPUT-01）
+                    var to = target.AimPoint - start;
+                    angle = AutoAimRules.ThrowAngleFor(speed, new Vector2(to.x, to.z).magnitude, ToolRules.Gravity);
+                }
+                var up = Quaternion.AngleAxis(-angle, Vector3.Cross(Vector3.up, dir).normalized);
+                var vel = up * dir * speed;
                 ClayBall.Spawn(transform.parent, start, vel, tool, clay);
                 busy = 0.3f; // SPEC-QUESTION: Q009 投げたあとの待ち（仕様にない。仮の値）
                 Throws++;
@@ -84,12 +94,14 @@ namespace Nendo.Game
             }
         }
 
-        Vector3 Aim(in InputFrame input)
+        /// <summary>狙う向き。相手がいればその方へ、いなければ画面の中心（カメラの向き）へ（R-INPUT-02）。</summary>
+        Vector3 Aim(in InputFrame input, ITargetable target)
         {
-            if (AimDirection != null)
+            if (target != null)
             {
-                var a = AimDirection();
-                if (a.sqrMagnitude > 0.01f) { a.y = 0; return a.normalized; }
+                var a = target.AimPoint - transform.position;
+                a.y = 0;
+                if (a.sqrMagnitude > 0.0001f) return a.normalized;
             }
             return Quaternion.Euler(0, input.camYaw, 0) * Vector3.forward;
         }
