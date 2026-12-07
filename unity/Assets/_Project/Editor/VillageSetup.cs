@@ -15,7 +15,8 @@ namespace Nendo.EditorTools
     {
         public const string VillageScene = "Assets/_Project/Scenes/Village.unity";
         const string ArtSetPath = LookDev.WorldDir + "/ArtSet.asset";
-        static readonly string[] Models = { "House", "Tree_Cards", "Tree_Cards_B", "Fence", "Crate", "Barrel", "Rock", "ClayPuddle", "ClaySpring", "Enemy_Nigori" };
+        static readonly string[] Models = { "House", "Tree_Cards", "Tree_Cards_B", "Fence", "Crate", "Barrel", "Rock", "ClayPuddle", "ClaySpring", "Bridge", "Cliff_A", "Cliff_B", "Waterfall", "StonePedestal", "ColorFountain", "Well",
+            "JellyBlock", "CookieSteps", "ToyBlocks", "ClockTower", "CloudPlatform", "SkyRock", "BasaltColumns", "Enemy_Nigori" };
 
         public static void Run()
         {
@@ -76,6 +77,7 @@ namespace Nendo.EditorTools
                 File.WriteAllBytes(outPath.Replace(".png", suffix + ".png"), t.EncodeToPNG());
             }
             Shot(new Vector3(0, 4.5f, -29f), new Vector3(0, 0.5f, -6f), "_a");   // 出発点から北（柵と的）
+            Shot(new Vector3(-1.2f, 1.5f, -22.2f), new Vector3(-4f, 0.35f, -25f), "_h");   // 粘土の泉（主人公の目線）
             Shot(new Vector3(-6f, 5.5f, -2f), new Vector3(1f, 0.5f, 18f), "_b");  // 的あてから高台と門
             float cz = Region1.CenterZ;
             Shot(new Vector3(0, 6f, 24f), new Vector3(0, 0.5f, 60f), "_c");               // 村の門から南（地方1は灰色）
@@ -93,6 +95,41 @@ namespace Nendo.EditorTools
             hero.transform.position = new Vector3(lx, wallFoot.y, cz + 12.6f);
             hero.transform.rotation = Quaternion.identity;
             Shot(new Vector3(-3f, 3.2f, cz + 5.5f), new Vector3(2f, 1.8f, cz + 13f), "_g");
+            // 世界の物の確かめ：色の泉、石の台、村の家と井戸
+            var fz = Region1.World(Region1.Fountain);
+            Shot(fz + new Vector3(3.5f, 2.3f, -4.5f), fz + new Vector3(0, 1.0f, 0), "_i");
+            var pz = Region1.World(Region1.Drops[2]);
+            Shot(pz + new Vector3(3.0f, 1.9f, -3.6f), pz + new Vector3(0, 0.5f, 0), "_j");
+            Shot(new Vector3(-9f, 2.2f, -13.5f), new Vector3(-16.5f, 1.4f, -20f), "_k");
+            Shot(new Vector3(9.5f, 1.6f, -17.5f), new Vector3(6.5f, 0.9f, -21f), "_l");
+            var wf = new Vector3(Region1.Pool.x, Region1.Base, Region1.CenterZ + 7.5f);
+            Shot(wf + new Vector3(-2.5f, 1.4f, -1.5f), wf + new Vector3(0.5f, 1.4f, 5.5f), "_m");
+            // 地方2〜5の地形の物を、島の外に並べて描く（地方を作る T-201〜204 で使う）
+            var gal = new GameObject("Gallery").transform;
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.transform.SetParent(gal, false);
+            floor.transform.position = new Vector3(300f, 0, 0);
+            floor.transform.localScale = new Vector3(8, 1, 4);
+            floor.GetComponent<Renderer>().sharedMaterial = art.stone;
+            string[] galNames = { "JellyBlock", "CookieSteps", "ToyBlocks", "ClockTower", "CloudPlatform", "SkyRock", "BasaltColumns" };
+            for (int i = 0; i < galNames.Length; i++)
+            {
+                bool floating = galNames[i] == "CloudPlatform" || galNames[i] == "SkyRock";
+                var at = new Vector3(282f + i * 6f, floating ? 3.0f : 0f, 0);
+                art.Place(galNames[i], gal, at, 180f);
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.transform.SetParent(gal, false);
+                box.transform.position = at + new Vector3(2.2f, 0.6f, -1.5f);
+                box.transform.localScale = new Vector3(0.7f, 1.2f, 0.7f);
+                var bm = Greybox.Grey(0.8f);
+                bm.color = new Color(0.85f, 0.64f, 0.48f);
+                box.GetComponent<Renderer>().sharedMaterial = bm;
+            }
+            color.Restore("gallery", new Vector3(300f, 0, 0), 60f, instant: true);   // 並べた物は色つきで見る
+            color.Push();
+            Shot(new Vector3(300f, 9f, -24f), new Vector3(300f, 2.5f, 0), "_n");
+            Shot(new Vector3(287f, 3.5f, -11f), new Vector3(290f, 1.6f, 0), "_o");
+            Shot(new Vector3(313f, 3.5f, -11f), new Vector3(310f, 1.8f, 0), "_p");
             Debug.Log($"[VillageSetup] captured props {L.PropTriangles} tris, terrain {L.Terrain.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3} tris");
         }
 

@@ -121,26 +121,63 @@ namespace Nendo.Game
             IsCurrent = (player.RespawnPoint - (transform.position + Vector3.up * 0.05f)).sqrMagnitude < 0.01f;
         }
 
+        Transform drop;
+        Vector3 dropBase;
+        Quaternion dropRot;
+        float spin;
+
         void Update()
         {
-            if (mat) mat.color = IsCurrent ? new Color(0.85f, 0.62f, 0.42f) : new Color(0.55f, 0.42f, 0.33f);
+            // 今の復活の場所は、浮かぶしずく（なければ仮の円柱）が明るく光る。見た目だけ
+            if (mat)
+            {
+                var c = IsCurrent ? new Color(0.95f, 0.62f, 0.4f) : new Color(0.6f, 0.45f, 0.35f);
+                mat.SetColor("_BaseColor", c);
+                mat.color = c;
+                if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", IsCurrent ? new Color(0.5f, 0.28f, 0.12f) : Color.black);
+            }
+            if (drop)
+            {
+                spin += Time.deltaTime;
+                drop.localPosition = dropBase + Vector3.up * (0.04f * Mathf.Sin(spin * 1.8f));
+                drop.localRotation = Quaternion.Euler(0, spin * 25f, 0) * dropRot;   // ゆっくり回る
+            }
         }
 
-        public static ClaySpring Spawn(Transform parent, Vector3 pos)
+        /// <summary>粘土の泉を置く。art があれば、本物のモデル（切り石の輪と、上向きに浮かぶしずく）。なければ仮の円柱。</summary>
+        public static ClaySpring Spawn(Transform parent, Vector3 pos, ArtSet art = null)
         {
             var g = new GameObject("ClaySpring");
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
+            var s = g.AddComponent<ClaySpring>();
+            var model = art != null ? art.Model("ClaySpring") : null;
+            if (model != null)
+            {
+                // 当たりはない（泉の中に立って触れる。縁は 0.24m で、ひざより低い）
+                var look = Object.Instantiate(model, g.transform, false);
+                look.name = "Look";
+                look.transform.localPosition = Vector3.zero;
+                foreach (var col in look.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+                foreach (var r in look.GetComponentsInChildren<Renderer>())
+                    if (r.name.Contains("Spring_Drop"))
+                    {
+                        s.mat = r.material;   // このしずくだけの質感（光らせるため）
+                        s.drop = r.transform;
+                        s.dropBase = r.transform.localPosition;
+                        s.dropRot = r.transform.localRotation;
+                    }
+                return s;
+            }
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(ring.GetComponent<Collider>());
+            Object.DestroyImmediate(ring.GetComponent<Collider>());
             ring.transform.SetParent(g.transform, false);
             ring.transform.localScale = new Vector3(1.8f, 0.12f, 1.8f);
             ring.transform.localPosition = new Vector3(0, 0.12f, 0);
-            var s = g.AddComponent<ClaySpring>();
             s.mat = Greybox.Grey(0.5f);
             ring.GetComponent<Renderer>().sharedMaterial = s.mat;
             var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(core.GetComponent<Collider>());
+            Object.DestroyImmediate(core.GetComponent<Collider>());
             core.transform.SetParent(g.transform, false);
             core.transform.localPosition = new Vector3(0, 0.35f, 0);
             core.transform.localScale = new Vector3(0.6f, 0.4f, 0.6f);

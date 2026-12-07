@@ -112,34 +112,69 @@ namespace Nendo.Game
 
             // 橋（木の板と手すり）
             float rz = RiverLZ(BridgeLX) + CenterZ;
-            Box(root, "Bridge", new Vector3(BridgeLX, Base - 0.05f, rz), new Vector3(2.6f, 0.3f, 13f), wood, true);
-            Box(root, "BridgeRailW", new Vector3(BridgeLX + 1.3f, Base + 0.45f, rz), new Vector3(0.15f, 0.7f, 12f), wood, true);
-            Box(root, "BridgeRailE", new Vector3(BridgeLX - 1.3f, Base + 0.45f, rz), new Vector3(0.15f, 0.7f, 12f), wood, true);
+            // 当たりは今までどおりの箱3つ（床の上面 Base+0.1、手すり ±1.3m）。モデルがあれば、箱は見せずにモデルを置く
+            var bridgeBoxes = new[]
+            {
+                Box(root, "Bridge", new Vector3(BridgeLX, Base - 0.05f, rz), new Vector3(2.6f, 0.3f, 13f), wood, true),
+                Box(root, "BridgeRailW", new Vector3(BridgeLX + 1.3f, Base + 0.45f, rz), new Vector3(0.15f, 0.7f, 12f), wood, true),
+                Box(root, "BridgeRailE", new Vector3(BridgeLX - 1.3f, Base + 0.45f, rz), new Vector3(0.15f, 0.7f, 12f), wood, true),
+            };
+            var bridgeModel = art?.Model("Bridge");
+            if (bridgeModel != null)
+            {
+                foreach (var b in bridgeBoxes) b.GetComponent<Renderer>().enabled = false;
+                var look = Object.Instantiate(bridgeModel, root, false);
+                look.name = "BridgeLook";
+                look.transform.position = new Vector3(BridgeLX, Base, rz);   // 原点は、橋のまん中の両岸の地面の高さ
+                foreach (var col in look.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+                foreach (var mf in look.GetComponentsInChildren<MeshFilter>())
+                    for (int i = 0; i < mf.sharedMesh.subMeshCount; i++) L.PropTriangles += (int)mf.sharedMesh.GetIndexCount(i) / 3;
+            }
 
             // 崖（3m の石垣。滝の裏のくぼみだけ開いている）
             float cz = CliffLZ + CenterZ, top = Base + CliffHeight;
             float wW = WallHalf - NotchX.y, wE = NotchX.x + WallHalf;
-            Box(root, "CliffW", new Vector3(NotchX.y + wW * 0.5f, top * 0.5f - 0.4f, cz), new Vector3(wW, top + 0.8f, 1f), stone, true);
-            Box(root, "CliffE", new Vector3(NotchX.x - wE * 0.5f, top * 0.5f - 0.4f, cz), new Vector3(wE, top + 0.8f, 1f), stone, true);
+            var cliffW = Box(root, "CliffW", new Vector3(NotchX.y + wW * 0.5f, top * 0.5f - 0.4f, cz), new Vector3(wW, top + 0.8f, 1f), stone, true);
+            var cliffE = Box(root, "CliffE", new Vector3(NotchX.x - wE * 0.5f, top * 0.5f - 0.4f, cz), new Vector3(wE, top + 0.8f, 1f), stone, true);
+            // 見た目：石垣の部品（幅 4m）を並べる。当たりは上の箱のまま（前の面 cz-0.5、上の面 Base+3）
+            if (CliffWall(L, root, art, NotchX.y, WallHalf + 2f, cz - 0.5f) | CliffWall(L, root, art, -WallHalf - 2f, NotchX.x, cz - 0.5f))
+            {
+                cliffW.GetComponent<Renderer>().enabled = false;
+                cliffE.GetComponent<Renderer>().enabled = false;
+            }
             float nd = NotchDepth - CliffLZ;
-            Box(root, "NotchW", new Vector3(NotchX.y + 0.5f, top * 0.5f - 0.4f, cz + nd * 0.5f), new Vector3(1f, top + 0.8f, nd + 1f), stone, true);
-            Box(root, "NotchE", new Vector3(NotchX.x - 0.5f, top * 0.5f - 0.4f, cz + nd * 0.5f), new Vector3(1f, top + 0.8f, nd + 1f), stone, true);
-            Box(root, "NotchBack", new Vector3((NotchX.x + NotchX.y) * 0.5f, top * 0.5f - 0.4f, NotchDepth + CenterZ + 0.5f), new Vector3(NotchX.y - NotchX.x + 2f, top + 0.8f, 1f), stone, true);
+            var notch = new[]
+            {
+                Box(root, "NotchW", new Vector3(NotchX.y + 0.5f, top * 0.5f - 0.4f, cz + nd * 0.5f), new Vector3(1f, top + 0.8f, nd + 1f), stone, true),
+                Box(root, "NotchE", new Vector3(NotchX.x - 0.5f, top * 0.5f - 0.4f, cz + nd * 0.5f), new Vector3(1f, top + 0.8f, nd + 1f), stone, true),
+                Box(root, "NotchBack", new Vector3((NotchX.x + NotchX.y) * 0.5f, top * 0.5f - 0.4f, NotchDepth + CenterZ + 0.5f), new Vector3(NotchX.y - NotchX.x + 2f, top + 0.8f, 1f), stone, true),
+            };
+            // くぼみの3つの壁も石垣の部品で（前の面を、くぼみの内側へ向ける）
+            float nzc = CenterZ + (CliffLZ - 0.5f + NotchDepth) * 0.5f, nlen = NotchDepth - (CliffLZ - 0.5f);
+            if (art?.Place("Cliff_A", root, new Vector3(NotchX.y, Base, nzc), -90f, new Vector3(nlen / 4f, 1, 1)) != null)
+            {
+                art.Place("Cliff_A", root, new Vector3(NotchX.x, Base, nzc), 90f, new Vector3(nlen / 4f, 1, 1));
+                art.Place("Cliff_A", root, new Vector3((NotchX.x + NotchX.y) * 0.5f, Base, NotchDepth + CenterZ), 180f, new Vector3((NotchX.y - NotchX.x) / 4f, 1, 1));
+                foreach (var b in notch) b.GetComponent<Renderer>().enabled = false;
+            }
             // 滝：くぼみの入口を水の幕がおおう（当たりはない。通り抜けられる）
             var fall = Plane(root, "Waterfall", new Vector3((NotchX.x + NotchX.y) * 0.5f, Base + CliffHeight * 0.5f + 0.2f, cz - 0.6f), new Vector3(NotchX.y - NotchX.x + 0.6f, 1, CliffHeight + 0.8f), water);
             fall.transform.rotation = Quaternion.Euler(-90, 0, 0);
+            // 滝のモデル（縁の石、張り出して落ちる水、滝つぼの岩、空中に止まったしずく）。あれば平らな水の幕と入れかえる
+            var fallLook = art?.Place("Waterfall", root, new Vector3((NotchX.x + NotchX.y) * 0.5f, Base, cz - 0.5f), 180f);
+            if (fallLook != null) { fall.GetComponent<Renderer>().enabled = false; L.PropTriangles += ArtSet.Triangles(fallLook); }
 
             // 粘土の泉3つ（そばに粘土だまり：R-CLAY-08）
             for (int i = 0; i < Springs.Length; i++)
             {
-                var s = ClaySpring.Spawn(root, World(Springs[i]));
+                var s = ClaySpring.Spawn(root, World(Springs[i]), art);
                 s.Id = $"r1.spring{i + 1}";
                 L.Springs.Add(s);
                 ClayPuddle.Spawn(root, World(Springs[i] + new Vector2(2.5f, 1.5f)) + Vector3.up * 0.02f, null);
             }
 
             // 色の泉（高台、番人は T-110）
-            L.Fountain = ColorFountain.Spawn(root, World(Fountain), "green", stone, glow);
+            L.Fountain = ColorFountain.Spawn(root, World(Fountain), "green", stone, glow, art);
             ClayPuddle.Spawn(root, World(Fountain + new Vector2(-4f, 2f)) + Vector3.up * 0.02f, null);
 
             // 型：はしご（川の南）、隠れた型：ばね（滝の裏）
@@ -153,7 +188,8 @@ namespace Nendo.Game
                 if (i == 1) p = new Vector3(BridgeLX, Base + 1.0f, rz);
                 if (i == 2)
                 {
-                    Box(root, "DropPedestal", World(Drops[i]) + Vector3.up * 0.3f, new Vector3(2f, 1.0f, 2f), stone, true);
+                    var ped = Box(root, "DropPedestal", World(Drops[i]) + Vector3.up * 0.3f, new Vector3(2f, 1.0f, 2f), stone, true);
+                    if (art?.Place("StonePedestal", root, World(Drops[i])) != null) ped.GetComponent<Renderer>().enabled = false;
                     p = World(Drops[i]) + Vector3.up * 1.7f;    // 台（0.8m。ジャンプで上る）の上
                 }
                 L.Drops.Add(Pickup.Spawn(root, p, Pickup.Kind.Drop, $"r1.drop{i + 1}", null, glow));
@@ -197,6 +233,29 @@ namespace Nendo.Game
                         return Mathf.Abs(lz - CliffLZ) > 1f;
                     }, 79);
             return L;
+        }
+
+        /// <summary>崖の石垣の部品を x0〜x1 に並べる（幅をそろえて、少しだけ伸び縮みさせる）。A と B を混ぜる。</summary>
+        static bool CliffWall(Layout L, Transform root, ArtSet art, float x0, float x1, float frontZ)
+        {
+            var a = art?.Model("Cliff_A");
+            var b = art?.Model("Cliff_B");
+            if (a == null || b == null) return false;
+            int n = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / 4f));
+            float w = (x1 - x0) / n;
+            for (int i = 0; i < n; i++)
+            {
+                var prefab = (i * 7 + Mathf.RoundToInt(x0)) % 5 == 2 ? b : a;   // 5つに1つくらい B（丸い石）
+                var go = Object.Instantiate(prefab, root, false);
+                go.name = "CliffWall";
+                go.transform.position = new Vector3(x0 + w * (i + 0.5f), Base, frontZ);
+                go.transform.rotation = Quaternion.Euler(0, 180f, 0);   // 書き出したモデルの前の面は +z を向くので、北（-z）へ向ける
+                go.transform.localScale = new Vector3(w / 4f, 1f, 1f);
+                foreach (var col in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+                    for (int k = 0; k < mf.sharedMesh.subMeshCount; k++) L.PropTriangles += (int)mf.sharedMesh.GetIndexCount(k) / 3;
+            }
+            return true;
         }
 
         static void Wall(Transform root, string name, Vector3 pos, Vector3 size)

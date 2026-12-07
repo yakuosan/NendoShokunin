@@ -133,11 +133,19 @@ namespace Nendo.Game
             ColorWorld.Instance?.Restore(Id, transform.position, WaveRadius);
         }
 
-        public static ColorFountain Spawn(Transform parent, Vector3 pos, string id, Material stone, Material glow)
+        public static ColorFountain Spawn(Transform parent, Vector3 pos, string id, Material stone, Material glow, ArtSet art = null)
         {
             var g = new GameObject("ColorFountain_" + id);
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
+            // 本物のモデル（八角の水盤、石の柱、光る宝石、浮かぶ石の輪）があれば、それを使う。当たりはない
+            var look = art?.Place("ColorFountain", g.transform, pos);
+            if (look != null)
+            {
+                var cf = g.AddComponent<ColorFountain>();
+                cf.Id = id;
+                return cf;
+            }
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.transform.SetParent(g.transform, false);
             ring.transform.localPosition = new Vector3(0, 0.3f, 0);

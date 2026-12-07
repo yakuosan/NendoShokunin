@@ -10,3 +10,4 @@ unity/*.csproj
 unity/*.sln
 # 作った物
 build/
+__pycache__/

@@ -66,8 +66,7 @@ namespace Nendo.Game
             Wall(root, "EdgeN_E", new Vector3(-7f, 3f, 29.5f), new Vector3(10, 6, 1));
 
             // 1. 出発と粘土の泉（復活の場所）
-            ClaySpring.Spawn(root, At(SpringPos));
-            Prop(L, root, art, "ClaySpring", SpringPos + new Vector3(0, 0, 0), 0, 1, solid: false);
+            ClaySpring.Spawn(root, At(SpringPos), art);
 
             // 2. 粘土だまりと親方（ハンマーをくれる。見た目は仮に主人公の型を大きくした物。村人は T-113）
             foreach (var p in PuddlePos) L.Puddles.Add(ClayPuddle.Spawn(root, At(p) + Vector3.up * 0.02f, player));
@@ -215,6 +214,10 @@ namespace Nendo.Game
             roof.transform.localRotation = Quaternion.Euler(0, 0, 0);
             roof.transform.localScale = new Vector3(2.0f, 0.12f, 1.4f);
             if (art != null && art.wood != null) roof.GetComponent<Renderer>().sharedMaterial = art.wood;
+            // 本物のモデル（積んだ石の輪、柱と屋根、巻き上げ、大きすぎる桶）があれば、箱は当たりだけにする
+            if (art?.Place("Well", w, w.position) != null)
+                foreach (var r in w.GetComponentsInChildren<Renderer>())
+                    if (r.transform.parent == w && r.gameObject.name != "Well") r.enabled = false;
         }
     }
 }

@@ -31,6 +31,34 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 1e8a0416fa4274c34ad590948749127e, type: 3}
   - name: ClaySpring
     model: {fileID: 919132149155446097, guid: 1e7daee8ac2fd458c82dc9018c33d78b, type: 3}
+  - name: Bridge
+    model: {fileID: 919132149155446097, guid: 301270fc3831b4fd6bf8f1bf512ea91d, type: 3}
+  - name: Cliff_A
+    model: {fileID: 919132149155446097, guid: 3b1faba6b789f46bd8dddc99c5a127fe, type: 3}
+  - name: Cliff_B
+    model: {fileID: 919132149155446097, guid: ba5e6507a42e34a34a6ac71d62b1beb1, type: 3}
+  - name: Waterfall
+    model: {fileID: 919132149155446097, guid: e0ac1bcd5825e453e809e2d03c27d4c8, type: 3}
+  - name: StonePedestal
+    model: {fileID: 919132149155446097, guid: 99718f15dc99b4f5d9c72e988718880a, type: 3}
+  - name: ColorFountain
+    model: {fileID: 919132149155446097, guid: 7774fc5464bc444b2abb40cc9690a546, type: 3}
+  - name: Well
+    model: {fileID: 919132149155446097, guid: f78054ab60e57486faa2a08dd25a4250, type: 3}
+  - name: JellyBlock
+    model: {fileID: 919132149155446097, guid: 1d0a1a20a19a74dfebfa144a1c17d36e, type: 3}
+  - name: CookieSteps
+    model: {fileID: 919132149155446097, guid: 0cdd5b26100634a8197e837069127471, type: 3}
+  - name: ToyBlocks
+    model: {fileID: 919132149155446097, guid: 4a7f65e03d18e4e0daeda2ed3d5a951c, type: 3}
+  - name: ClockTower
+    model: {fileID: 919132149155446097, guid: d7636b78488524b2580f2826126534cc, type: 3}
+  - name: CloudPlatform
+    model: {fileID: 919132149155446097, guid: 99a1c9a09043f42e8bc9c46e97e2bec5, type: 3}
+  - name: SkyRock
+    model: {fileID: 919132149155446097, guid: be7955e7177704b949daac5156e683d5, type: 3}
+  - name: BasaltColumns
+    model: {fileID: 919132149155446097, guid: 48cedf15c60584b639b82670ac4ecd67, type: 3}
   - name: Enemy_Nigori
     model: {fileID: 919132149155446097, guid: 4b193f47fa36441d38184a7b3f0888f6, type: 3}
   terrain: {fileID: 2100000, guid: 2815862b20bca4bbe80cdbdc22d8b129, type: 2}

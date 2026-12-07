@@ -67,16 +67,27 @@ def clay_puddle():
 
 
 def clay_spring():
-    # 粘土の泉（復活の場所）：石の輪と、まん中の粘土
-    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0.15), major_radius=0.9, minor_radius=0.2)
-    t = bpy.context.active_object
-    for p in t.data.polygons:
-        p.use_smooth = True
-    t.data.materials.append(W.env.stone("#9a9086"))
-    c = FG.Clay("#a5785a", bump=0.9, rough=0.35)
-    c.ellip((0, 0, 0.12), (0.75, 0.75, 0.1), r=0.1)
-    c.ball((0, 0, 0.3), 0.2)
-    c.finish(0.015)
+    # 粘土の泉（復活の場所）：切り石の輪、中の粘土、上向きに浮かぶしずく（tools/blender/clay_spring.py）
+    import clay_spring as CS
+    CS.build()
+
+
+def bridge():
+    # 地方1の川にかかる木の橋（tools/blender/bridge.py）
+    import bridge as BR
+    BR.build()
+
+
+def cliff_a():
+    # 地方1の崖（石垣の幅 4m の部品。tools/blender/cliff.py）
+    import cliff as CL
+    CL.build("A")
+
+
+def cliff_b():
+    # 同じ部品の別の積み方（大きすぎる丸い石が1つはまっている）
+    import cliff as CL
+    CL.build("B")
 
 
 ASSETS = {
@@ -92,7 +103,16 @@ ASSETS = {
     "Barrel": barrel,
     "ClayPuddle": clay_puddle,
     "ClaySpring": clay_spring,
+    "Bridge": bridge,
+    "Cliff_A": cliff_a,
+    "Cliff_B": cliff_b,
 }
+
+
+# 世界の物（tools/blender/world_objects.py）：滝、石の台、色の泉、家、井戸、地方2〜5の地形の物
+import world_objects as WO  # noqa: E402
+for _n, _f in WO.ASSETS.items():
+    ASSETS[_n] = _f
 
 
 def rename_materials():

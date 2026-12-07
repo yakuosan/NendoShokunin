@@ -135,6 +135,15 @@ namespace Nendo.EditorTools
                 case "ground": return ("ground", 0.3f, 0.8f, 1.0f, 0.1f, false);
                 case "gloss": return (null, 1f, 0f, 0f, 0.85f, true);
                 case "glow": return (null, 1f, 0f, 0f, 0.5f, true);
+                // 地方2〜5の世界の物（T-201〜204 で使う）
+                case "jelly": return (null, 1f, 0f, 0f, 0.9f, true);
+                case "candy": return (null, 1f, 0f, 0f, 0.8f, true);
+                case "cookie": return ("ground", 0.6f, 0.9f, 1.0f, 0.15f, true);
+                case "choco": return ("clay", 1.6f, 0.6f, 0.5f, 0.55f, true);
+                case "toy": return ("wood", 1.4f, 0.4f, 0.5f, 0.5f, true);
+                case "cloud": return ("plaster", 0.6f, 0.4f, 0.5f, 0.05f, false);
+                case "lava": return (null, 1f, 0f, 0f, 0.4f, true);
+                case "water": return (null, 1f, 0f, 0f, 0.9f, true);   // ゲームでは動く水の質感に差しかえる
                 default: return (null, 1f, 0f, 0f, 0.3f, true);
             }
         }
@@ -175,6 +184,7 @@ namespace Nendo.EditorTools
                 m.SetTexture("_NormalTex", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{r.tex}_n.png"));
             }
             if (kind == "glow") m.SetColor("_EmissionColor", col * 3f);
+            if (kind == "lava") m.SetColor("_EmissionColor", col * 2f);
             // 主人公・住人・敵・道具（粘土、目、光る目）は、色を奪われた世界でも色のまま（R-ART-02 は世界の話）
             m.SetFloat("_WorldGrey", kind == "clay" || kind == "gloss" || kind == "glow" ? 0f : 1f);
             AssetDatabase.CreateAsset(m, path);
