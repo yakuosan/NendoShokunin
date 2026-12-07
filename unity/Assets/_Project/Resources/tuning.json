@@ -1,0 +1,35 @@
+{
+  "player": {
+    "walkSpeed": 4.5, "kneadWalkSpeed": 1.5, "jumpHeight": 1.1, "hearts": 3,
+    "invincibleSeconds": 1.0, "staggerSeconds": 0.6, "fallBelowRegionMin": 5.0, "tumbleImpulse": 8.0,
+    "capsuleHeight": 1.2, "capsuleRadius": 0.35
+  },
+  "clay": {
+    "max": 100, "scoopAmount": 20, "scoopSeconds": 0.5, "puddleAmount": 60, "puddleRefillSeconds": 45,
+    "sizeCost": [20, 40, 60], "brokenReturnRatio": 0.5
+  },
+  "knead": {
+    "timeScale": 0.3, "secondsToMedium": 0.6, "secondsToLarge": 1.2, "maxRealSeconds": 3.0,
+    "selectDeadzonePx": 40, "buildSeconds": 0.3
+  },
+  "aim": { "range": 12, "halfAngleDeg": 35 },
+  "tools": [
+    { "id": "ball",     "use": "throw", "damage": [1, 2, 3], "value": [14, 11, 8],      "uses": [1, 1, 1],  "lifeSeconds": 0 },
+    { "id": "hammer",   "use": "swing", "damage": [1, 2, 3], "value": [0.35, 0.5, 0.75], "uses": [5, 7, 9],  "lifeSeconds": 0 },
+    { "id": "ladder",   "use": "place", "damage": [0, 0, 0], "value": [2, 3, 4],        "uses": [-1, -1, -1], "lifeSeconds": 90 },
+    { "id": "board",    "use": "place", "damage": [0, 0, 0], "value": [2, 3, 4],        "uses": [-1, -1, -1], "lifeSeconds": 90 },
+    { "id": "shield",   "use": "hold",  "damage": [0, 0, 0], "value": [90, 110, 130],   "uses": [3, 5, 8],  "lifeSeconds": 0 },
+    { "id": "umbrella", "use": "open",  "damage": [0, 0, 0], "value": [2.5, 2.0, 1.5],  "uses": [-1, -1, -1], "lifeSeconds": 30 },
+    { "id": "spring",   "use": "place", "damage": [0, 0, 0], "value": [3, 4, 5],        "uses": [-1, -1, -1], "lifeSeconds": 90 },
+    { "id": "boomerang","use": "throw", "damage": [1, 2, 3], "value": [10, 12, 14],     "uses": [3, 4, 5],  "lifeSeconds": 0 },
+    { "id": "decoy",    "use": "place", "damage": [0, 0, 0], "value": [8, 8, 8],        "uses": [-1, -1, -1], "lifeSeconds": 8 }
+  ],
+  "enemies": [
+    { "id": "nigori",    "hp": 3, "speed": 2.5, "attackRange": 1.6, "damage": 1, "clayDrop": 10, "windupSeconds": 0.6, "recoverSeconds": 0.8, "noticeRange": 10, "giveUpRange": 16 },
+    { "id": "dorokko",   "hp": 1, "speed": 3.5, "attackRange": 1.0, "damage": 1, "clayDrop": 5,  "windupSeconds": 0.6, "recoverSeconds": 0.8, "noticeRange": 10, "giveUpRange": 16 },
+    { "id": "katabutsu", "hp": 6, "speed": 1.6, "attackRange": 1.8, "damage": 1, "clayDrop": 20, "windupSeconds": 0.6, "recoverSeconds": 0.8, "noticeRange": 10, "giveUpRange": 16 },
+    { "id": "doronage",  "hp": 2, "speed": 2.0, "attackRange": 14,  "damage": 1, "clayDrop": 10, "windupSeconds": 0.6, "recoverSeconds": 0.8, "noticeRange": 14, "giveUpRange": 18 },
+    { "id": "irosui",    "hp": 2, "speed": 3.0, "attackRange": 2.0, "damage": 0, "clayDrop": 10, "windupSeconds": 0.6, "recoverSeconds": 0.8, "noticeRange": 12, "giveUpRange": 18 },
+    { "id": "practice",  "hp": 1, "speed": 1.8, "attackRange": 1.6, "damage": 1, "clayDrop": 10, "windupSeconds": 0.9, "recoverSeconds": 1.2, "noticeRange": 8,  "giveUpRange": 14 }
+  ]
+}

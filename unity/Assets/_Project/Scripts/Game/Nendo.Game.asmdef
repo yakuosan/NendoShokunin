@@ -1,0 +1,14 @@
+{
+    "name": "Nendo.Game",
+    "rootNamespace": "Nendo.Game",
+    "references": ["Nendo.Core", "Unity.InputSystem", "Cinemachine", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

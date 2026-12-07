@@ -1,0 +1,35 @@
+key,ja,en
+title.name,ねんど職人,Clay Hands
+title.continue,続きから,Continue
+title.new,はじめから,New Game
+title.settings,設定,Settings
+menu.map,地図,Map
+menu.records,記録,Records
+menu.settings,設定,Settings
+menu.title,タイトルへ,Back to Title
+hud.menu,メニュー,Menu
+button.use,使う,Use
+button.knead,こねる,Knead
+button.jump,ジャンプ,Jump
+tool.ball,ボール,Ball
+tool.hammer,ハンマー,Hammer
+tool.ladder,はしご,Ladder
+tool.board,板,Plank
+tool.shield,盾,Shield
+tool.umbrella,かさ,Umbrella
+tool.spring,ばね,Spring
+tool.boomerang,ブーメラン,Boomerang
+tool.decoy,おとり人形,Decoy
+tool.locked,？,?
+size.0,小,S
+size.1,中,M
+size.2,大,L
+tip.move,WASD：移動　マウス：見回す,WASD: Move   Mouse: Look
+tip.move.touch,左側を動かして移動　右側をなぞって見回す,Drag left side to move   Swipe right side to look
+tip.use,左クリック：使う（敵は自動で狙う）,Left click: Use (auto-aims at enemies)
+tip.use.touch,「使う」：道具を使う（敵は自動で狙う）,"Use": use your tool (auto-aims)
+tip.knead,右クリックを押したまま動かして型を選ぶ　押し続けると大きく　離すと完成,Hold right click and move to pick a mold. Keep holding to grow it. Release to make it.
+tip.knead.touch,「こねる」を押したまま指をすべらせて型を選ぶ　離すと完成,Hold "Knead" and slide to pick a mold. Release to make it.
+tip.jump,Space：ジャンプ,Space: Jump
+goal.fountain,色の泉を取り戻そう,Bring back the Color Spring
+rotate.please,横にしてね,Please turn your device sideways
