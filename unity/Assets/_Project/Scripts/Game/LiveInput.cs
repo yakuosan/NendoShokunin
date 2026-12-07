@@ -11,7 +11,8 @@ namespace Nendo.Game
         public float LookSensitivity = 0.12f;   // SPEC-QUESTION: Q002 視点の速さの初期値（設定で変える。仮の値）
         public Vector2 TouchMove;                // スマホのスティック（T-008 で入れる）
         public Vector2 TouchLook;
-        public int TouchButtons;
+        public int TouchButtons;      // 指で押している間のボタン
+        public int TouchTapped;       // 次のステップまでに一瞬でも押されたボタン（取りこぼさない）
         public Vector2 TouchSel;
 
         static bool Held(UnityEngine.InputSystem.Controls.ButtonControl k) =>
@@ -24,7 +25,7 @@ namespace Nendo.Game
             var mouse = Mouse.current;
             Vector2 move = TouchMove;
             Vector2 look = TouchLook;
-            int buttons = TouchButtons;
+            int buttons = TouchButtons | TouchTapped;
             Vector2 sel = TouchSel;
             if (kb != null)
             {
@@ -55,6 +56,7 @@ namespace Nendo.Game
             f.buttons = buttons;
             TouchLook = Vector2.zero;
             TouchSel = Vector2.zero;
+            TouchTapped = 0;
             return true;
         }
     }

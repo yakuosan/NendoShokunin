@@ -1,7 +1,7 @@
 {
     "name": "Nendo.UI",
     "rootNamespace": "Nendo.UI",
-    "references": ["Nendo.Core", "Nendo.Game", "Unity.InputSystem", "Unity.TextMeshPro"],
+    "references": ["Nendo.Core", "Nendo.Game", "Unity.InputSystem", "Unity.TextMeshPro", "UnityEngine.UI"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
