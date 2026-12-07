@@ -16,6 +16,7 @@ namespace Nendo.Game
 
         Rigidbody body;
         PlayerTuning t;
+        PlayerHealth health;
         int prevButtons;
         const float Accel = 30f;                 // SPEC-QUESTION: Q001 加速の強さ（仕様にない。仮の値）
         const float TurnDegPerSec = 720f;        // SPEC-QUESTION: Q001 向きを変える速さ（仕様にない。仮の値）
@@ -34,7 +35,11 @@ namespace Nendo.Game
         }
 
         void OnEnable() { if (SimLoop.Instance) SimLoop.Instance.Register(this); }
-        void Start() { if (SimLoop.Instance) SimLoop.Instance.Register(this); }
+        void Start()
+        {
+            health = GetComponent<PlayerHealth>();
+            if (SimLoop.Instance) SimLoop.Instance.Register(this);
+        }
         void OnDisable() { if (SimLoop.Instance) SimLoop.Instance.Unregister(this); }
 
         public void SimStep(in InputFrame input, float dt)
@@ -42,17 +47,18 @@ namespace Nendo.Game
             Grounded = CheckGround();
             // カメラの向きに合わせて、入力を世界の向きに直す
             var yaw = Quaternion.Euler(0, input.camYaw, 0);
-            var move = yaw * new Vector3(input.moveX, 0, input.moveY);
+            bool canAct = health == null || health.CanAct;  // よろけ・つぶれている間は動けない
+            var move = canAct ? yaw * new Vector3(input.moveX, 0, input.moveY) : Vector3.zero;
             if (move.sqrMagnitude > 1f) move.Normalize();
             var target = move * (t.walkSpeed * SpeedScale);
             var v = body.velocity;
             var horiz = new Vector3(v.x, 0, v.z);
-            horiz = Vector3.MoveTowards(horiz, target, Accel * dt);
+            horiz = Vector3.MoveTowards(horiz, target, (canAct ? Accel : Accel * 0.25f) * dt); // 吹き飛びは少し残す
             v.x = horiz.x;
             v.z = horiz.z;
 
             bool jumpPressed = (input.buttons & (int)Buttons.Jump) != 0 && (prevButtons & (int)Buttons.Jump) == 0;
-            if (jumpPressed && Grounded)
+            if (jumpPressed && Grounded && canAct)
             {
                 v.y = Mathf.Sqrt(2f * -Physics.gravity.y * t.jumpHeight);
                 Grounded = false;

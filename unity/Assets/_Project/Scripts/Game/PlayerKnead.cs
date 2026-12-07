@@ -43,7 +43,9 @@ namespace Nendo.Game
                 if (buildTimer < 0) { ToolsMade++; Equip(pending); }
             }
 
-            if (down && !wasDown && Logic.Begin())
+            var hp = GetComponent<PlayerHealth>();
+            bool canAct = hp == null || hp.CanAct;
+            if (down && !wasDown && canAct && Logic.Begin())
             {
                 if (loop) loop.TimeScale = t.timeScale;
                 motor.SpeedScale = Tune.Data.player.kneadWalkSpeed / Tune.Data.player.walkSpeed;

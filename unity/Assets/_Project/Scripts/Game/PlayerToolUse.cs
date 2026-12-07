@@ -57,6 +57,8 @@ namespace Nendo.Game
 
             var tool = knead != null ? knead.Held : null;
             if (!pressed || tool == null || (knead.Logic != null && knead.Logic.Active)) return;
+            var hp = GetComponent<PlayerHealth>();
+            if (hp != null && !hp.CanAct) return;
             var tt = Tune.Data.Tool(tool.type);
             var target = aim != null ? aim.Evaluate(input.camYaw) : null;
             var dir = Aim(input, target);

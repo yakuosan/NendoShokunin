@@ -1,0 +1,165 @@
+using Nendo.Core;
+using UnityEngine;
+
+namespace Nendo.Game
+{
+    /// <summary>
+    /// 主人公のハートと復活（T-014、R-COMBAT-03, 04）。
+    /// 攻撃を受けると、こねるのを取り消し、少し吹き飛んでよろける。
+    /// ハートが 0 か、FallY より下に落ちると、べちゃっとつぶれて、最後に触った粘土の泉で復活する。
+    /// </summary>
+    public class PlayerHealth : MonoBehaviour, ISimulated, IPlayerHurt
+    {
+        public PlayerHealthLogic Logic { get; private set; }
+        public Vector3 RespawnPoint;
+        public float FallY = -5f;          // 地方の一番低い所より fallBelowRegionMin 下（灰色の部屋は床が 0）
+        public int Respawns { get; private set; }
+
+        Rigidbody body;
+        PlayerKnead knead;
+        Vector3 pendingKnock;
+
+        void Awake()
+        {
+            Logic = new PlayerHealthLogic(Tune.Data.player);
+            body = GetComponent<Rigidbody>();
+            RespawnPoint = transform.position;
+            FallY = -Tune.Data.player.fallBelowRegionMin;
+        }
+
+        void Start()
+        {
+            knead = GetComponent<PlayerKnead>();
+            SimLoop.Instance?.Register(this);
+        }
+
+        void OnDisable() => SimLoop.Instance?.Unregister(this);
+
+        public bool CanAct => Logic == null || Logic.CanAct;
+
+        public void Hurt(int damage, Vector3 from)
+        {
+            if (!Logic.Hurt(damage)) return;
+            knead?.Interrupt();
+            var away = transform.position - from;
+            away.y = 0;
+            pendingKnock = (away.sqrMagnitude > 0.001f ? away.normalized : -transform.forward) * 5f + Vector3.up * 2.5f;
+            // SPEC-QUESTION: Q011 攻撃を受けて吹き飛ぶ強さ（仕様にない。仮の値）
+        }
+
+        public void SimStep(in InputFrame input, float dt)
+        {
+            if (pendingKnock != Vector3.zero)
+            {
+                body.velocity = pendingKnock;
+                pendingKnock = Vector3.zero;
+            }
+            if (Logic.Life != PlayerLife.Down && transform.position.y < FallY)
+            {
+                knead?.Interrupt();
+                Logic.Fell();
+            }
+            Logic.Step(dt);
+            if (Logic.Life == PlayerLife.Down) body.velocity = new Vector3(0, Mathf.Min(0, body.velocity.y), 0);
+            if (Logic.RespawnNow) Respawn();
+        }
+
+        void Respawn()
+        {
+            body.velocity = Vector3.zero;
+            body.position = RespawnPoint;
+            transform.position = RespawnPoint;
+            Respawns++;
+        }
+    }
+
+    /// <summary>
+    /// 粘土の泉（復活の場所、R-COMBAT-04、設計 4.3）。触れると、そこが復活の場所になる。
+    /// 保存は T-114 でつなぐ。
+    /// </summary>
+    public class ClaySpring : MonoBehaviour, ISimulated
+    {
+        public float Radius = 1.3f;   // SPEC-QUESTION: Q012 泉に触れたと判断する距離（仕様にない。仮の値）
+        public bool IsCurrent { get; private set; }
+        PlayerHealth player;
+        Material mat;
+
+        void Start()
+        {
+            foreach (var h in FindObjectsOfType<PlayerHealth>()) if (h.gameObject.scene == gameObject.scene) player = h;
+            SimLoop.Instance?.Register(this);
+        }
+
+        void OnDisable() => SimLoop.Instance?.Unregister(this);
+
+        public void SimStep(in InputFrame input, float dt)
+        {
+            if (player == null || !player.CanAct) return;
+            var d = player.transform.position - transform.position;
+            bool touching = new Vector2(d.x, d.z).sqrMagnitude <= Radius * Radius && Mathf.Abs(d.y) < 1.5f;
+            if (touching && (player.RespawnPoint - transform.position).sqrMagnitude > 0.01f)
+                player.RespawnPoint = transform.position + Vector3.up * 0.05f;
+            IsCurrent = (player.RespawnPoint - (transform.position + Vector3.up * 0.05f)).sqrMagnitude < 0.01f;
+        }
+
+        void Update()
+        {
+            if (mat) mat.color = IsCurrent ? new Color(0.85f, 0.62f, 0.42f) : new Color(0.55f, 0.42f, 0.33f);
+        }
+
+        public static ClaySpring Spawn(Transform parent, Vector3 pos)
+        {
+            var g = new GameObject("ClaySpring");
+            g.transform.SetParent(parent, false);
+            g.transform.position = pos;
+            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.Destroy(ring.GetComponent<Collider>());
+            ring.transform.SetParent(g.transform, false);
+            ring.transform.localScale = new Vector3(1.8f, 0.12f, 1.8f);
+            ring.transform.localPosition = new Vector3(0, 0.12f, 0);
+            var s = g.AddComponent<ClaySpring>();
+            s.mat = Greybox.Grey(0.5f);
+            ring.GetComponent<Renderer>().sharedMaterial = s.mat;
+            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(core.GetComponent<Collider>());
+            core.transform.SetParent(g.transform, false);
+            core.transform.localPosition = new Vector3(0, 0.35f, 0);
+            core.transform.localScale = new Vector3(0.6f, 0.4f, 0.6f);
+            var cm = Greybox.Grey(0.5f);
+            cm.color = new Color(0.7f, 0.5f, 0.36f);
+            core.GetComponent<Renderer>().sharedMaterial = cm;
+            return s;
+        }
+    }
+
+    /// <summary>攻撃を受けたときの点滅と、べちゃっとつぶれる見た目（結果には関わらない）。</summary>
+    public class PlayerHurtFx : MonoBehaviour
+    {
+        PlayerHealth health;
+        Transform visual;
+        Vector3 baseScale;
+
+        void Start()
+        {
+            health = GetComponent<PlayerHealth>();
+            visual = transform.Find("Visual");
+            if (visual) baseScale = visual.localScale;
+        }
+
+        void Update()
+        {
+            if (health == null || visual == null) return;
+            var l = health.Logic;
+            if (l.Life == PlayerLife.Down)
+            {
+                float k = Mathf.Clamp01(l.LifeTime / 0.25f);
+                visual.localScale = new Vector3(baseScale.x * (1 + 0.7f * k), baseScale.y * Mathf.Lerp(1, 0.15f, k), baseScale.z * (1 + 0.7f * k));
+                visual.gameObject.SetActive(true);
+                return;
+            }
+            visual.localScale = baseScale;
+            // 無敵の間は点滅
+            visual.gameObject.SetActive(l.Invincible <= 0 || Mathf.Repeat(Time.unscaledTime * 10f, 1f) > 0.35f);
+        }
+    }
+}

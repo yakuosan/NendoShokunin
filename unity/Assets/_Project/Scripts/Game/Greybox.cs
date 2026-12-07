@@ -53,6 +53,7 @@ namespace Nendo.Game
             g.AddComponent<Rigidbody>();
             g.AddComponent<CapsuleCollider>();
             var motor = g.AddComponent<PlayerMotor>();
+            g.AddComponent<PlayerHealth>();
             g.AddComponent<PlayerClay>();
             g.AddComponent<PlayerKnead>();
             g.AddComponent<PlayerAim>();
@@ -77,6 +78,7 @@ namespace Nendo.Game
             nose.transform.localPosition = new Vector3(0, h * 0.75f, r);
             nose.transform.localScale = new Vector3(0.15f, 0.1f, 0.2f);
             nose.GetComponent<Renderer>().sharedMaterial = Grey(0.2f);
+            g.AddComponent<PlayerHurtFx>();
             return motor;
         }
     }
