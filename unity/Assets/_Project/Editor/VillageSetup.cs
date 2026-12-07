@@ -84,6 +84,15 @@ namespace Nendo.EditorTools
             color.Restore("green", Region1.World(Region1.Fountain), 70f, instant: true);
             color.Push();
             Shot(new Vector3(6f, 7f, cz - 24f), new Vector3(-8f, 0f, cz - 4f), "_f");      // 色が戻ったあと
+            // T-108：崖に立てかけたはしご（中 3m）、ばね、板
+            var lx = 3f;
+            var wallFoot = new Vector3(lx, Region1.Height(lx, cz + 12.9f), cz + Region1.CliffLZ - 0.5f);
+            PlacedTool.SpawnAt(root, "ladder", 1, wallFoot, Vector3.forward);
+            PlacedTool.SpawnAt(root, "spring", 2, Region1.World(new Vector2(-2.5f, 11.5f)), Vector3.forward);
+            PlacedTool.SpawnAt(root, "board", 1, Region1.World(new Vector2(7.5f, 10.5f)) + Vector3.up * 0.1f, Vector3.right);
+            hero.transform.position = new Vector3(lx, wallFoot.y, cz + 12.6f);
+            hero.transform.rotation = Quaternion.identity;
+            Shot(new Vector3(-3f, 3.2f, cz + 5.5f), new Vector3(2f, 1.8f, cz + 13f), "_g");
             Debug.Log($"[VillageSetup] captured props {L.PropTriangles} tris, terrain {L.Terrain.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3} tris");
         }
 

@@ -30,6 +30,18 @@ namespace Nendo.Core
 
         public static int Damage(ToolTuning t, int size) => t.damage[size];
 
+        /// <summary>置く道具（はしご・板）の長さ（m）。設計 5.2：2／3／4。</summary>
+        public static float PlaceLength(ToolTuning t, int size) => t.value[size];
+
+        /// <summary>ばねで跳ぶ高さ（m、設計 5.3：3／4／5）になる、上向きの速さ。</summary>
+        public static float SpringLaunchSpeed(ToolTuning t, int size) => (float)Math.Sqrt(2.0 * Gravity * t.value[size]);
+
+        /// <summary>はしごを登る速さ（m/秒）。SPEC-QUESTION: Q019 仕様にない。仮の値</summary>
+        public const float ClimbSpeed = 2.5f;
+
+        /// <summary>はしごを立てかけられる壁までの距離（主人公の中心から、m）。SPEC-QUESTION: Q019 仮の値</summary>
+        public const float LadderReach = 1.6f;
+
         /// <summary>1回使う。崩れたら true（回数でなく時間で崩れる道具は、ここでは崩れない）。</summary>
         public static bool UseOnce(ToolInstance tool)
         {

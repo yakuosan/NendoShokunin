@@ -69,6 +69,23 @@ namespace Nendo.Game
                 float r = (0.15f + 0.05f * size) * 2f;
                 Part(PrimitiveType.Sphere, root, new Vector3(0, 0.1f, 0.15f), Vector3.one * r, new Color(0.65f, 0.47f, 0.35f));
             }
+            else if (type == "ladder")
+            {
+                // 小さくたたんだはしご（置くと長さ 2／3／4 m）
+                foreach (float s in new[] { -0.12f, 0.12f })
+                    Part(PrimitiveType.Cube, root, new Vector3(s, 0.35f * k, 0), new Vector3(0.05f, 0.7f * k, 0.05f), clayCol);
+                for (int i = 0; i < 3; i++)
+                    Part(PrimitiveType.Cube, root, new Vector3(0, (0.15f + 0.2f * i) * k, 0), new Vector3(0.24f, 0.04f, 0.04f), clayCol);
+            }
+            else if (type == "board")
+            {
+                Part(PrimitiveType.Cube, root, new Vector3(0, 0.35f * k, 0), new Vector3(0.32f, 0.7f * k, 0.06f), clayCol);
+            }
+            else if (type == "spring")
+            {
+                for (int i = 0; i < 4; i++)
+                    Part(PrimitiveType.Cylinder, root, new Vector3(0, (0.1f + 0.08f * i) * k, 0.1f), new Vector3(0.22f, 0.02f, 0.22f) * k, clayCol);
+            }
             else
             {
                 Part(PrimitiveType.Cube, root, new Vector3(0, 0.3f, 0), new Vector3(0.2f, 0.6f, 0.2f) * k, clayCol);

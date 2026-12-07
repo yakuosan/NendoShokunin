@@ -15,6 +15,10 @@ namespace Nendo.Game
         public string SwingingType { get; private set; }
         public int Swings { get; private set; }
         public int Throws { get; private set; }
+        public int Places { get; private set; }
+        public int PlaceFails { get; private set; }
+        public int Pushes { get; private set; }
+        public PlacedTool LastPlaced { get; private set; }
         public float LastSwingSeconds { get; private set; }
 
         PlayerKnead knead;
@@ -62,6 +66,31 @@ namespace Nendo.Game
             if (hp != null && !hp.CanAct) return;
             var tt = Tune.Data.Tool(tool.type);
             var target = aim != null ? aim.Evaluate(input.camYaw) : null;
+            if (tt.use == "place")
+            {
+                // 板：前の近くに敵がいれば、押して吹き飛ばす（設計 5.2）。いなければ置く
+                if (tool.type == "board" && target is IHittable h && h.Alive &&
+                    (target.AimPoint - transform.position).sqrMagnitude < 2.2f * 2.2f)
+                {
+                    motor.Face(Aim(input, target));
+                    h.TakeHit(0, transform.position);
+                    Fx.RaiseHit(target.AimPoint, tool.size);
+                    busy = 0.35f; // SPEC-QUESTION: Q019 押したあとの待ち（仮の値）
+                    Pushes++;
+                    return;
+                }
+                // 置く向きは画面の中心（カメラの向き）。狙いの相手には合わせない
+                var pdir = Quaternion.Euler(0, input.camYaw, 0) * Vector3.forward;
+                motor.Face(pdir);
+                var placed = PlacedTool.TryPlace(transform.parent, transform, tool, pdir);
+                if (placed == null) { PlaceFails++; return; }
+                LastPlaced = placed;
+                Places++;
+                busy = 0.3f;
+                knead.ClearHeld();
+                Fx.Made?.Invoke(placed.transform.position);
+                return;
+            }
             var dir = Aim(input, target);
             motor.Face(dir);
             if (tt.use == "swing")

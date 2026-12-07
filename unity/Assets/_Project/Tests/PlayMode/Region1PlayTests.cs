@@ -44,6 +44,7 @@ namespace Nendo.Tests
             r.player = Greybox.SpawnPlayer(root, start);
             var clay = r.player.GetComponent<PlayerClay>();
             foreach (var p in village.Puddles) p.Player = clay;
+            foreach (var p in root.GetComponentsInChildren<ClayPuddle>()) p.Player = clay;
             yield return null;
         }
 
@@ -142,6 +143,130 @@ namespace Nendo.Tests
             while (b.loop.StepOnce()) { if (++n % 500 == 0) yield return null; }
             Assert.That(Vector3.Distance(pa, b.player.transform.position), Is.LessThan(1e-4f), "同じ入力なら同じ所");
             Assert.AreEqual(4, b.state.Progress.DropCount);
+            SceneManager.UnloadSceneAsync(b.scene);
+            yield return null;
+        }
+
+        /// <summary>動きの並び（歩く・待つ・こねる・使う）で進む遊び手（T-108：はしごで崖を登って最後まで）。</summary>
+        class ActBot : IInputSource
+        {
+            public enum K { Go, Wait, Knead, Use }
+            public struct A { public K k; public Vector3 to; public bool jump; public int n; public string mold; public int size; }
+            public Run R;
+            public readonly List<A> Acts = new List<A>();
+            public int Index;
+            int t, sub;
+            public ActBot Go(float x, float z, bool jump = false) { Acts.Add(new A { k = K.Go, to = W(x, z), jump = jump }); return this; }
+            public ActBot Wait(int n) { Acts.Add(new A { k = K.Wait, n = n }); return this; }
+            public ActBot Knead(string mold, int size) { Acts.Add(new A { k = K.Knead, mold = mold, size = size }); return this; }
+            public ActBot Use() { Acts.Add(new A { k = K.Use }); return this; }
+            void Next() { Index++; sub = 0; }
+
+            public bool TryNext(out InputFrame f)
+            {
+                t++;
+                f = new InputFrame { camYaw = 0, camPitch = 12f };
+                if (Index >= Acts.Count || t > 12000) return false;
+                var a = Acts[Index];
+                switch (a.k)
+                {
+                    case K.Go:
+                    {
+                        var d = a.to - R.player.transform.position;
+                        d.y = 0;
+                        if (d.magnitude < 0.5f) { Next(); return true; }
+                        d.Normalize();
+                        f.moveX = d.x; f.moveY = d.z;
+                        if (a.jump && t % 25 == 0) f.buttons = (int)Buttons.Jump;
+                        return true;
+                    }
+                    case K.Wait:
+                        if (++sub >= a.n) Next();
+                        return true;
+                    case K.Knead:
+                    {
+                        // 押して、型の方向へ動かし、大きさの分だけ押し続けて離す。できあがるまで待つ
+                        var kt = Tune.Data.knead;
+                        int hold = a.size == 0 ? 3 : a.size == 1 ? (int)(kt.secondsToMedium * kt.timeScale / 0.02f) + 3 : (int)(kt.secondsToLarge * kt.timeScale / 0.02f) + 3;
+                        if (sub < hold)
+                        {
+                            f.buttons = (int)Buttons.Knead;
+                            if (sub == 0)
+                            {
+                                float ang = Molds.IndexOf(a.mold) * Molds.StepDeg * Mathf.Deg2Rad;
+                                f.selX = Mathf.Sin(ang) * 80f; f.selY = Mathf.Cos(ang) * 80f;
+                            }
+                        }
+                        if (++sub >= hold + 25) Next();
+                        return true;
+                    }
+                    case K.Use:
+                        if (sub == 0) f.buttons = (int)Buttons.Use;
+                        if (++sub >= 20) Next();
+                        return true;
+                }
+                return true;
+            }
+        }
+
+        static ActBot FullClearRoute()
+        {
+            var b = new ActBot();
+            float rz = Region1.RiverLZ(Region1.BridgeLX) + Region1.CenterZ;
+            float cz = Region1.CenterZ;
+            var p2 = Region1.Springs[1] + new Vector2(2.5f, 1.5f);   // 粘土の泉2のそばの粘土だまり
+            b.Go(0, 31f).Go(0, 40f)
+             .Go(8f, cz - 28f)                                 // しずく1
+             .Go(20f, cz - 15.5f)                              // 粘土の泉1
+             .Go(-32f, cz - 16.6f).Go(-32f, cz - 14f, true)    // 石の台に跳び乗る（しずく3）
+             .Go(-32f, cz - 18f)
+             .Go(Region1.BridgeLX, rz - 7.5f).Go(Region1.BridgeLX, rz + 7.8f)   // 橋（しずく2）
+             .Go(-12f, cz + 9f)                                // はしごの型
+             .Go(-22f, cz + 8f)                                // 粘土の泉2
+             .Go(p2.x, cz + p2.y).Wait(120)                    // 粘土をすくう（60）
+             .Go(10f, cz + 8f)
+             .Go(Region1.Pool.x, cz + 7f).Go(Region1.Pool.x, cz + 15f).Go(Region1.Pool.x, cz + 16.4f)  // 滝の裏（しずく4・ばねの型）
+             .Go(Region1.Pool.x, cz + 9f)
+             .Go(0f, cz + 12.6f).Wait(10)                      // 崖の下
+             .Knead("ladder", 1).Use()                         // 中のはしご（3m）を立てかける
+             .Go(0f, cz + 16f)                                 // 登る
+             .Go(-25f, cz + 30f)                               // しずく5
+             .Go(6f, cz + 34.5f)                               // 粘土の泉3
+             .Go(0f, cz + 22.5f).Wait(10);                     // 色の泉
+            return b;
+        }
+
+        [UnityTest] // T-108：記録した入力で、地方1を最後まで（番人 T-110 の前まで）。再生しても同じ
+        public IEnumerator Region1_FullClear_WithLadder_AndReplaySame()
+        {
+            var a = new Run();
+            var bot = FullClearRoute();
+            bot.R = a;
+            yield return Make(a, bot, Start);
+            a.loop.Recording = new InputRecording();
+            int n = 0;
+            while (a.loop.StepOnce()) { if (++n % 500 == 0) yield return null; }
+            var g = a.state.Progress;
+            var pa = a.player.transform.position;
+            var use = a.player.GetComponent<PlayerToolUse>();
+            Debug.Log($"[Region1Full] steps {n} act {bot.Index}/{bot.Acts.Count} end {pa} drops {g.DropCount} molds {string.Join(",", g.OwnedMolds)} last {g.LastSpring} color {g.ColorPercent} places {use.Places} fails {use.PlaceFails} clay {a.player.GetComponent<PlayerClay>().Gauge.Amount}");
+            Assert.AreEqual(bot.Acts.Count, bot.Index, "道順をすべて進めた");
+            Assert.AreEqual(1, use.Places, "はしごを立てかけた");
+            Assert.AreEqual(0, a.player.GetComponent<PlayerHealth>().Respawns);
+            Assert.AreEqual(5, g.DropCount, "しずく5つ");
+            Assert.IsTrue(a.r1.Fountain.Restored, "色の泉を取り戻した");
+            Assert.AreEqual("r1.spring3", g.LastSpring);
+            Assert.AreEqual(25, g.ColorPercent, "泉 20% ＋ しずく 5%");
+            var frames = a.loop.Recording.frames;
+            SceneManager.UnloadSceneAsync(a.scene);
+            yield return null;
+
+            var b = new Run();
+            yield return Make(b, new ReplayInput(frames), Start);
+            n = 0;
+            while (b.loop.StepOnce()) { if (++n % 500 == 0) yield return null; }
+            Assert.That(Vector3.Distance(pa, b.player.transform.position), Is.LessThan(1e-4f), "同じ入力なら同じ所");
+            Assert.IsTrue(b.r1.Fountain.Restored);
             SceneManager.UnloadSceneAsync(b.scene);
             yield return null;
         }

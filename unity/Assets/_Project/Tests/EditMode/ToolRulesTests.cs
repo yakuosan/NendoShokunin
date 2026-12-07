@@ -62,5 +62,26 @@ namespace Nendo.Tests
             for (int i = 0; i < 3000; i++) p.Step(0.02f, false, g);
             Assert.IsTrue(p.IsEmpty);
         }
+
+        [Test] // 設計 5.2, 5.3：はしご・板の長さ 2／3／4 m、ばねの高さ 3／4／5 m、置いたら 90秒
+        public void Placed_NumbersBySize()
+        {
+            var all = T();
+            foreach (var id in new[] { "ladder", "board" })
+            {
+                var tt = all.Tool(id);
+                Assert.AreEqual("place", tt.use);
+                for (int s = 0; s < 3; s++) Assert.AreEqual(2f + s, ToolRules.PlaceLength(tt, s), 1e-6f, id);
+                Assert.AreEqual(90f, tt.lifeSeconds);
+            }
+            var sp = all.Tool("spring");
+            Assert.AreEqual(90f, sp.lifeSeconds);
+            for (int s = 0; s < 3; s++)
+            {
+                float v = ToolRules.SpringLaunchSpeed(sp, s);
+                Assert.AreEqual(3f + s, v * v / (2f * ToolRules.Gravity), 1e-4f, "跳ぶ高さ");
+            }
+            Assert.Less(ToolRules.LadderReach, 2f);
+        }
     }
 }

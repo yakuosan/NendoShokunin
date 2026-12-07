@@ -52,16 +52,31 @@ namespace Nendo.Game
 
         Vector3 lastSetVelocity;
         public float LastImpact { get; private set; }
+        public bool Climbing { get; private set; }
+        public int SpringJumps { get; private set; }
+        float pendingLaunch;
+        bool springAir;        // ばねで跳んで、まだ着地していない
+        float springAirTime;
+
+        /// <summary>ばねで上へ跳ばす（T-108）。次のステップで速さを入れる（自分で入れるので、衝撃とは数えない）。</summary>
+        public void Launch(float upSpeed) => pendingLaunch = upSpeed;
 
         public void SimStep(in InputFrame input, float dt)
         {
             // 前のステップで決めた速さから、物理でどれだけ変わったか（着地やぶつかり）。重力の分は引く
             var dv = body.velocity - (lastSetVelocity + Physics.gravity * dt);
             LastImpact = dv.magnitude;
-            if (health != null) health.ReportImpact(LastImpact);
+            // ばねで跳んだあとの着地では転ばない（SPEC-QUESTION: Q019 仕様にない。大のばね 5m の着地は 9.9 m/秒で、転ぶ速さを超えるため）
+            if (health != null && !springAir) health.ReportImpact(LastImpact);
             bool wasGrounded = Grounded;
             float fallSpeed = -body.velocity.y;
             Grounded = CheckGround();
+            if (springAir)
+            {
+                springAirTime += dt;
+                // 地面の近くに来ただけでは解かない（落ちる速さが消えて、本当に着地してから）
+                if (Grounded && springAirTime > 0.2f && Mathf.Abs(body.velocity.y) < 1f) springAir = false;
+            }
             if (Grounded && !wasGrounded && fallSpeed > 2f) Fx.Land?.Invoke(transform.position, fallSpeed);
             // カメラの向きに合わせて、入力を世界の向きに直す
             var yaw = Quaternion.Euler(0, input.camYaw, 0);
@@ -70,6 +85,24 @@ namespace Nendo.Game
             if (move.sqrMagnitude > 1f) move.Normalize();
             var target = move * (t.walkSpeed * SpeedScale);
             var v = body.velocity;
+
+            // はしごを登る（T-108）：はしごのある壁の方へ進んでいる間は、上へ。上の端まで来たら、壁の上へ乗り出す
+            var ladder = canAct ? PlacedTool.LadderFor(gameObject.scene, body.position, move) : null;
+            Climbing = ladder != null;
+            if (Climbing)
+            {
+                var inward = -ladder.Normal;
+                v = body.position.y >= ladder.TopY - 0.3f
+                    ? inward * 2.5f + Vector3.up * 3.2f
+                    : inward * 1.0f + Vector3.up * ToolRules.ClimbSpeed;
+                body.velocity = v;
+                lastSetVelocity = v;
+                Facing = inward;
+                body.MoveRotation(Quaternion.LookRotation(Facing, Vector3.up));
+                prevButtons = input.buttons;
+                return;
+            }
+
             var horiz = new Vector3(v.x, 0, v.z);
             // 吹き飛びは空中では少し残す。地面では、体の摩擦がない分、ここで止める
             float accel = canAct ? Accel : Grounded ? Accel : Accel * 0.25f;
@@ -82,6 +115,15 @@ namespace Nendo.Game
             {
                 v.y = Mathf.Sqrt(2f * -Physics.gravity.y * t.jumpHeight);
                 Grounded = false;
+            }
+            if (pendingLaunch > 0)
+            {
+                v.y = pendingLaunch;
+                pendingLaunch = 0;
+                Grounded = false;
+                springAir = true;
+                springAirTime = 0;
+                SpringJumps++;
             }
             body.velocity = v;
             lastSetVelocity = v;
