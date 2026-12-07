@@ -20,7 +20,8 @@ namespace Nendo.EditorTools
             outPath = outPath ?? Path.GetFullPath("art_preview.png");
 
             AssetDatabase.Refresh();
-            ShaderUtil.allowAsyncCompilation = false; // 仮の色のシェーダーで描かないよう、コンパイルを待つ
+            ShaderUtil.allowAsyncCompilation = false;
+            NendoModelPostprocessor.ReimportArt(); // 仮の色のシェーダーで描かないよう、コンパイルを待つ
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.transform.localScale = Vector3.one * 4;

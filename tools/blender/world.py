@@ -185,6 +185,70 @@ def tree(x, y, s=1.0, z=None):
     return FG.group(objs, (x, y, base), rng.random() * 360, name="tree")
 
 
+def leaf_material(color="#5a8f3c"):
+    """葉の板（T-104）。Unity では Nendo/Foliage（透かし・両面・風で揺れる）になる。"""
+    m = bpy.data.materials.new("foliage")
+    m["nendo_kind"] = "foliage"
+    m["nendo_color"] = color.lstrip("#").lower()
+    m.use_nodes = True
+    return m
+
+
+def tree_cards(x, y, s=1.0, z=None, seed=3, color="#5a8f3c"):
+    """葉を板の束で表す木（設計 8.2、T-104）。幹と枝、葉のかたまり（板を十数枚）と、暗い芯。"""
+    import random as _r
+    r = _r.Random(seed)
+    base = gz(x, y) if z is None else z
+    before = set(bpy.data.objects)
+    bark = env.wood("#5a3c26", scale=3)
+    top = Vector((0.12 * s, 0.05 * s, 2.1 * s))
+    C.tube("trunk", (0, 0, -0.2), top, 0.17 * s, bark)
+    crowns = [top + Vector((0, 0, 0.55 * s))]
+    for k in range(3):
+        a = k / 3 * math.tau + r.uniform(-0.3, 0.3)
+        tip = top + Vector((math.cos(a) * 0.8 * s, math.sin(a) * 0.8 * s, r.uniform(0.2, 0.6) * s))
+        C.tube("branch", top - Vector((0, 0, 0.3 * s)), tip, 0.07 * s, bark)
+        crowns.append(tip)
+    leaf = leaf_material(color)
+    core_mat = env.leaves("#36602a")
+    verts, faces, normals, uvs = [], [], [], []
+    for c in crowns:
+        rad = (0.85 if c is crowns[0] else 0.65) * s
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=rad * 0.62, location=c)
+        core = bpy.context.active_object
+        core.data.materials.append(core_mat)
+        for p in core.data.polygons:
+            p.use_smooth = True
+        for i in range(14):
+            # かたまりの表面近くに、外を向いた板を置く
+            u, v = r.uniform(-1, 1), r.uniform(0, math.tau)
+            dirv = Vector((math.sqrt(1 - u * u) * math.cos(v), math.sqrt(1 - u * u) * math.sin(v), u * 0.8 + 0.2)).normalized()
+            center = c + dirv * rad * r.uniform(0.35, 0.75)
+            size = rad * r.uniform(0.9, 1.3)
+            t1 = dirv.orthogonal().normalized()
+            t1.rotate(__import__("mathutils").Quaternion(dirv, r.uniform(0, math.tau)))
+            t2 = dirv.cross(t1).normalized()
+            i0 = len(verts)
+            for (a1, a2), uv in zip(((-1, -1), (1, -1), (1, 1), (-1, 1)), ((0, 0), (1, 0), (1, 1), (0, 1))):
+                pv = center + t1 * a1 * size * 0.5 + t2 * a2 * size * 0.5
+                verts.append(pv)
+                normals.append((pv - c).normalized())   # 丸いかたまりのように光が当たる
+                uvs.append(uv)
+            faces.append((i0, i0 + 1, i0 + 2, i0 + 3))
+    me = bpy.data.meshes.new("leafcards")
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    uvl = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            uvl.data[li].uv = uvs[me.loops[li].vertex_index]
+    me.normals_split_custom_set_from_vertices([tuple(n) for n in normals])
+    cards = bpy.data.objects.new("leafcards", me)
+    bpy.context.collection.objects.link(cards)
+    me.materials.append(leaf)
+    objs = [o for o in bpy.data.objects if o not in before]
+    return FG.group(objs, (x, y, base), r.uniform(0, 360), name="tree")
+
+
 def fence(x0, y0, x1, y1, n):
     wd = env.wood("#9a7048", grey=grey(y0))
     for i in range(n):

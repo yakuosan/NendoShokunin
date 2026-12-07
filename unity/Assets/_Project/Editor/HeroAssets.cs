@@ -20,7 +20,7 @@ namespace Nendo.EditorTools
         public static void Build()
         {
             Directory.CreateDirectory(Dir);
-            AssetDatabase.ImportAsset(Fbx, ImportAssetOptions.ForceUpdate);
+            NendoModelPostprocessor.ReimportArt();
             var clips = AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
             AnimationClip Clip(string n) => clips.FirstOrDefault(c => c.name == n || c.name.EndsWith("|" + n));

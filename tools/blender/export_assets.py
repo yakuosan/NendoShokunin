@@ -42,6 +42,26 @@ def tree():
     W.tree(0, 0, 1.0, z=0.0)
 
 
+def tree_cards():
+    W.tree_cards(0, 0, 1.0, z=0.0, seed=3)
+
+
+def tree_cards_b():
+    W.tree_cards(0, 0, 1.25, z=0.0, seed=11, color="#6a9a3a")
+
+
+def fence():
+    W.fence(-1.5, 0, 1.5, 0, 5)
+
+
+def crate():
+    W.crate(0, 0, 0.6)
+
+
+def barrel():
+    W.barrel(0, 0)
+
+
 def clay_puddle():
     W.clay_puddle(0, 0)
 
@@ -65,6 +85,11 @@ ASSETS = {
     "Rock": rock,
     "House": house,
     "Tree": tree,
+    "Tree_Cards": tree_cards,
+    "Tree_Cards_B": tree_cards_b,
+    "Fence": fence,
+    "Crate": crate,
+    "Barrel": barrel,
     "ClayPuddle": clay_puddle,
     "ClaySpring": clay_spring,
 }
@@ -86,6 +111,14 @@ def export(name):
     for o in list(bpy.data.objects):
         if o.type not in ("MESH", "EMPTY"):
             bpy.data.objects.remove(o)
+    # 親のない形は、大きさと向きを形に焼き込む（大きさの書き出し方の違いで、Unity で大きさが変わらないように）
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.parent is None:
+            o.select_set(True)
+    if bpy.context.selected_objects:
+        bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     path = os.path.join(OUT, f"{name}.fbx")
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=False, object_types={"MESH", "EMPTY"},

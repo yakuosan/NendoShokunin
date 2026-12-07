@@ -11,6 +11,19 @@ namespace Nendo.EditorTools
     /// </summary>
     public class NendoModelPostprocessor : AssetPostprocessor
     {
+        /// <summary>
+        /// 読み込む順番をそろえる：シェーダー → 質感の模様 → モデル（モデルの質感を作るときに、シェーダーと模様が要る）。
+        /// </summary>
+        public static void ReimportArt()
+        {
+            foreach (var g in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/_Project/Art/Shaders" }))
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceSynchronousImport);
+            foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir }))
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceSynchronousImport);
+            foreach (var g in AssetDatabase.FindAssets("t:Model", new[] { ModelDir }))
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+        }
+
         const string ModelDir = "Assets/_Project/Art/Models";
         const string TexDir = "Assets/_Project/Art/Textures";
         const string MatDir = "Assets/_Project/Art/Materials";
@@ -23,7 +36,19 @@ namespace Nendo.EditorTools
             ti.mipmapEnabled = true;
             ti.maxTextureSize = 512;
             if (assetPath.EndsWith("_n.png")) ti.textureType = TextureImporterType.NormalMap;
-            else { ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; }
+            else
+            {
+                ti.textureType = TextureImporterType.Default;
+                // 濃淡の模様（_d）は「色」ではなく「掛ける量」なので、そのままの値で読む（sRGB にしない）
+                ti.sRGBTexture = !assetPath.EndsWith("_d.png");
+            }
+            if (assetPath.EndsWith("leafcard.png") || assetPath.EndsWith("grass.png"))
+            {
+                ti.alphaIsTransparency = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.mipMapsPreserveCoverage = true;   // 遠くでも葉が痩せない
+                ti.alphaTestReferenceValue = 0.45f;
+            }
         }
 
         void OnPreprocessModel()
@@ -67,7 +92,9 @@ namespace Nendo.EditorTools
                 {
                     if (mats[i] == null) continue;
                     string n = mats[i].name.Replace(" (Instance)", "");
-                    if (n.Contains("__")) mats[i] = GetOrCreate(n);
+                    if (!n.Contains("__")) continue;
+                    var made = GetOrCreate(n);
+                    if (made != null) mats[i] = made;
                 }
                 r.sharedMaterials = mats;
             }
@@ -101,8 +128,11 @@ namespace Nendo.EditorTools
             int sep = name.IndexOf("__");
             if (sep > 0) { kind = name.Substring(0, sep); hex = name.Substring(sep + 2); }
             var col = ParseHex(hex);
+            if (kind == "foliage") return CreateFoliage(path, col, "leafcard");
             var r = Rule(kind);
-            var m = new Material(Shader.Find("Nendo/Triplanar"));
+            var tri = Shader.Find("Nendo/Triplanar");
+            if (tri == null) return null;
+            var m = new Material(tri);
             m.SetColor("_BaseColor", col);
             m.SetFloat("_Scale", r.scale);
             m.SetFloat("_NormalStrength", r.normal);
@@ -119,7 +149,25 @@ namespace Nendo.EditorTools
             return m;
         }
 
-        static Color ParseHex(string hex)
+        public static Material CreateFoliage(string path, Color col, string tex)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+            var sh = Shader.Find("Nendo/Foliage");
+            if (sh == null) return null;   // シェーダーがまだ読み込まれていない（ArtPipeline.Reimport で読み直す）
+            var m = new Material(sh);
+            m.SetColor("_BaseColor", col);
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{tex}.png"));
+            m.SetFloat("_Cutoff", 0.45f);
+            m.EnableKeyword("_ALPHATEST_ON");      // 借りた影のパスでも切り抜く
+            m.SetFloat("_AlphaClip", 1f);
+            m.enableInstancing = true;
+            Directory.CreateDirectory(MatDir);
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        public static Color ParseHex(string hex)
         {
             if (hex.Length < 6 || !int.TryParse(hex.Substring(0, 6), NumberStyles.HexNumber, null, out int v)) return Color.white;
             var c = new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f);
