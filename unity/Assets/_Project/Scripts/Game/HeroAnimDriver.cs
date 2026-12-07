@@ -30,7 +30,11 @@ namespace Nendo.Game
             body = GetComponent<Rigidbody>();
             knead = GetComponent<PlayerKnead>();
             use = GetComponent<PlayerToolUse>();
-            if (anim) anim.SetFloat(ActionSpeed, 1f);
+            if (anim)
+            {
+                anim.SetFloat(ActionSpeed, 1f);
+                anim.gameObject.AddComponent<SquishyBones>().Init(transform);   // T-103：腕と頭のばね
+            }
         }
 
         void OnEnable() => Fx.Hurt += OnHurt;
@@ -48,7 +52,7 @@ namespace Nendo.Game
             anim.speed = loop == null ? 1f : loop.InHitStop ? 0f : loop.TimeScale;
             var v = body.velocity;
             float target = new Vector2(v.x, v.z).magnitude / Mathf.Max(0.1f, Tune.Data.player.walkSpeed);
-            speedSmoothed = Mathf.MoveTowards(speedSmoothed, Mathf.Clamp01(target), Time.unscaledDeltaTime * 6f);
+            speedSmoothed = Mathf.MoveTowards(speedSmoothed, Mathf.Clamp01(target), Time.deltaTime * 6f);
             anim.SetFloat(Speed, speedSmoothed);
             anim.SetBool(KneadP, knead != null && knead.Logic != null && knead.Logic.Active);
             if (use != null)

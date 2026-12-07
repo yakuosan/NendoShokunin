@@ -37,6 +37,16 @@ namespace Nendo.Game
 
         public bool CanAct => Logic == null || Logic.CanAct;
 
+        /// <summary>主人公の体の速さが一度に変わった量（PlayerMotor が毎ステップ知らせる）。大きければ転ぶ。</summary>
+        public void ReportImpact(float velocityChange)
+        {
+            if (Logic.Impact(velocityChange))
+            {
+                knead?.Interrupt();
+                Fx.Tumble?.Invoke(transform.position);
+            }
+        }
+
         public void Hurt(int damage, Vector3 from)
         {
             if (!Logic.Hurt(damage)) return;
@@ -182,11 +192,21 @@ namespace Nendo.Game
                 visual.gameObject.SetActive(true);
                 return;
             }
-            float dt = Time.unscaledDeltaTime;
+            float dt = Time.deltaTime;
             squash = Mathf.Max(0, squash - dt / 0.15f * 0.6f);   // 設計 3.2：つぶれ 0.85、戻り 0.15秒
             stretch = Mathf.Max(0, stretch - dt / 0.2f * 0.6f);
             float sq = 0.15f * squash, st = 0.12f * stretch;
             visual.localScale = new Vector3(baseScale.x * (1 + sq - st * 0.5f), baseScale.y * (1 - sq + st), baseScale.z * (1 + sq - st * 0.5f));
+            // ぐにゃっと転ぶ（設計 3.1）：前に倒れて少しはね、最後に起き上がる。足もとを中心に回す
+            float tilt = 0f;
+            if (l.Life == PlayerLife.Tumble)
+            {
+                float t = l.LifeTime, T = PlayerHealthLogic.TumbleSeconds;
+                if (t < 0.22f) tilt = 85f * Mathf.SmoothStep(0, 1, t / 0.22f);
+                else if (t < T - 0.4f) tilt = 85f - 10f * Mathf.Abs(Mathf.Sin((t - 0.22f) * 14f)) * Mathf.Exp(-(t - 0.22f) * 5f);
+                else tilt = 85f * (1f - Mathf.SmoothStep(0, 1, (t - (T - 0.4f)) / 0.4f));
+            }
+            visual.localRotation = Quaternion.Euler(tilt, 0, 0);
             // 無敵の間は点滅
             visual.gameObject.SetActive(l.Invincible <= 0 || Mathf.Repeat(Time.unscaledTime * 10f, 1f) > 0.35f);
         }

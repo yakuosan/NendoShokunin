@@ -2,7 +2,7 @@ using System;
 
 namespace Nendo.Core
 {
-    public enum PlayerLife { Ok, Stagger, Down }
+    public enum PlayerLife { Ok, Stagger, Tumble, Down }
 
     /// <summary>
     /// 主人公の体力（R-COMBAT-03, 04、設計 3.1, 3.3）。
@@ -19,6 +19,8 @@ namespace Nendo.Core
         public float LifeTime { get; private set; }
         public int Downs { get; private set; }
         public const float DownSeconds = 1.5f;   // 設計 3.1：べちゃっとつぶれる 1.5秒
+        public const float TumbleSeconds = 1.2f; // 設計 3.1：ぐにゃっと転ぶ 1.2秒
+        public int Tumbles { get; private set; }
         const float Eps = 1e-4f;
 
         /// <summary>このステップで復活する瞬間か（1回だけ true）。</summary>
@@ -39,7 +41,20 @@ namespace Nendo.Core
             Hearts = Math.Max(0, Hearts - damage);
             Invincible = t.invincibleSeconds;
             if (Hearts == 0) GoDown();
-            else { Life = PlayerLife.Stagger; LifeTime = 0; }
+            else if (Life != PlayerLife.Tumble) { Life = PlayerLife.Stagger; LifeTime = 0; }
+            return true;
+        }
+
+        /// <summary>
+        /// 速さが一度に大きく変わった（高い所から落ちて着地した、強くぶつかった）。
+        /// tumbleImpulse 以上なら、ぐにゃっと転ぶ（設計 3.1, 3.3）。転んだら true。
+        /// </summary>
+        public bool Impact(float velocityChange)
+        {
+            if (velocityChange < t.tumbleImpulse || Life == PlayerLife.Down || Life == PlayerLife.Tumble) return false;
+            Life = PlayerLife.Tumble;
+            LifeTime = 0;
+            Tumbles++;
             return true;
         }
 
@@ -55,6 +70,7 @@ namespace Nendo.Core
             LifeTime += dt;
             if (Invincible > 0) { Invincible -= dt; if (Invincible < Eps) Invincible = 0; }
             if (Life == PlayerLife.Stagger && LifeTime + Eps >= t.staggerSeconds) { Life = PlayerLife.Ok; LifeTime = 0; }
+            if (Life == PlayerLife.Tumble && LifeTime + Eps >= TumbleSeconds) { Life = PlayerLife.Ok; LifeTime = 0; }
             if (Life == PlayerLife.Down && LifeTime + Eps >= DownSeconds)
             {
                 Life = PlayerLife.Ok;

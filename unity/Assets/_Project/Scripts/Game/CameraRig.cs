@@ -26,14 +26,14 @@ namespace Nendo.Game
             // 壁にめりこまない
             if (Physics.SphereCast(focus, 0.25f, (want - focus).normalized, out var hit, Distance, ~0, QueryTriggerInteraction.Ignore))
                 want = focus + (want - focus).normalized * Mathf.Max(0.8f, hit.distance - 0.1f);
-            smoothPos = smoothPos == Vector3.zero ? want : Vector3.Lerp(smoothPos, want, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+            smoothPos = smoothPos == Vector3.zero ? want : Vector3.Lerp(smoothPos, want, 1f - Mathf.Exp(-12f * Time.deltaTime));
             var rotLook = Quaternion.LookRotation(focus - smoothPos);
             if (trauma > 0)
             {
                 float s = trauma * trauma, t = Time.unscaledTime * 25f;
                 var shakeEuler = new Vector3(Mathf.PerlinNoise(t, 1.3f) - 0.5f, Mathf.PerlinNoise(2.1f, t) - 0.5f, Mathf.PerlinNoise(t, 7.7f) - 0.5f) * (6f * s);
                 rotLook *= Quaternion.Euler(shakeEuler);
-                trauma = Mathf.Max(0, trauma - 1.8f * Time.unscaledDeltaTime);
+                trauma = Mathf.Max(0, trauma - 1.8f * Time.deltaTime);
             }
             transform.SetPositionAndRotation(smoothPos, rotLook);
         }

@@ -42,8 +42,15 @@ namespace Nendo.Game
         }
         void OnDisable() { if (SimLoop.Instance) SimLoop.Instance.Unregister(this); }
 
+        Vector3 lastSetVelocity;
+        public float LastImpact { get; private set; }
+
         public void SimStep(in InputFrame input, float dt)
         {
+            // 前のステップで決めた速さから、物理でどれだけ変わったか（着地やぶつかり）。重力の分は引く
+            var dv = body.velocity - (lastSetVelocity + Physics.gravity * dt);
+            LastImpact = dv.magnitude;
+            if (health != null) health.ReportImpact(LastImpact);
             bool wasGrounded = Grounded;
             float fallSpeed = -body.velocity.y;
             Grounded = CheckGround();
@@ -67,6 +74,7 @@ namespace Nendo.Game
                 Grounded = false;
             }
             body.velocity = v;
+            lastSetVelocity = v;
 
             if (move.sqrMagnitude > 0.01f)
             {
