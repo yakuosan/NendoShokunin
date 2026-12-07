@@ -15,8 +15,11 @@ def _darker(h, f):
     return "#" + "".join(f"{int(int(h[i:i + 2], 16) * f):02x}" for i in (0, 2, 4))
 
 
-def _new(name):
+def _new(name, color=None):
     m = bpy.data.materials.new(name)
+    m["nendo_kind"] = name
+    if color:
+        m["nendo_color"] = color.lstrip("#").lower()
     m.use_nodes = True
     nt = m.node_tree
     b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -68,7 +71,7 @@ def cached(fn):
 
 @cached
 def stone(base="#8b8478", grey=False, scale=3.0):
-    m, nt, b = _new("stone")
+    m, nt, b = _new("stone", base)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
     vor.inputs["Scale"].default_value = scale
@@ -90,7 +93,7 @@ def stone(base="#8b8478", grey=False, scale=3.0):
 
 @cached
 def wood(base="#8a5a36", grey=False, scale=1.0):
-    m, nt, b = _new("wood")
+    m, nt, b = _new("wood", base)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.inputs["Scale"].default_value = 1.2 * scale
@@ -107,7 +110,7 @@ def wood(base="#8a5a36", grey=False, scale=1.0):
 
 @cached
 def plaster(base="#e8dcc4", grey=False):
-    m, nt, b = _new("plaster")
+    m, nt, b = _new("plaster", base)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     noi = nt.nodes.new("ShaderNodeTexNoise")
     noi.inputs["Scale"].default_value = 8
@@ -122,7 +125,7 @@ def plaster(base="#e8dcc4", grey=False):
 
 @cached
 def tiles(base="#b0523a", grey=False):
-    m, nt, b = _new("tiles")
+    m, nt, b = _new("tiles", base)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     br = nt.nodes.new("ShaderNodeTexBrick")
     br.inputs["Scale"].default_value = 6
@@ -139,7 +142,7 @@ def tiles(base="#b0523a", grey=False):
 
 @cached
 def leaves(base="#4f8a3a", grey=False):
-    m, nt, b = _new("leaves")
+    m, nt, b = _new("leaves", base)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     vor = nt.nodes.new("ShaderNodeTexNoise")
     vor.inputs["Scale"].default_value = 45
@@ -159,7 +162,7 @@ def leaves(base="#4f8a3a", grey=False):
 
 @cached
 def water(grey=False):
-    m, nt, b = _new("water")
+    m, nt, b = _new("water", "#9a9c9e" if grey else "#3f7f99")
     b.inputs["Base Color"].default_value = C.hex_rgba("#9a9c9e" if grey else "#3f7f99")
     b.inputs["Roughness"].default_value = 0.04
     if "Transmission Weight" in b.inputs:
@@ -173,7 +176,7 @@ def water(grey=False):
 
 @cached
 def flat(color, rough=0.6):
-    m, nt, b = _new("flat")
+    m, nt, b = _new("flat", color)
     b.inputs["Base Color"].default_value = C.hex_rgba(color)
     b.inputs["Roughness"].default_value = rough
     return m

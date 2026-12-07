@@ -1,0 +1,102 @@
+"""モデルを Unity 用に書き出す（T-101）。
+
+Blender -b --factory-startup --python tools/blender/export_assets.py -- <出力フォルダ> [名前 ...]
+出力：<名前>.fbx。質感の名前は「種類__色」（例：clay__d9a27a、stone__8b8478）にする。
+Unity 側（NendoModelPostprocessor）が、この名前を見て、同じ見た目の質感を付ける。
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy  # noqa: E402
+import clay_lib as C  # noqa: E402
+import figures as FG  # noqa: E402
+import hero_designs as HD  # noqa: E402
+import world as W  # noqa: E402
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["/tmp"]
+OUT = args[0]
+os.makedirs(OUT, exist_ok=True)
+
+W.gz = lambda x, y: 0.0  # 書き出すときは、地面の高さを 0 にする（原点に置く）
+
+
+def hero_a():
+    HD.hero("a", "idle")
+
+
+def enemy_nigori():
+    FG.nigori_hei()
+
+
+def rock():
+    W.rock(0, 0, 0.8, z=0.0, seed=1)
+
+
+def house():
+    W.house(0, 0, 0)
+
+
+def tree():
+    W.tree(0, 0, 1.0, z=0.0)
+
+
+def clay_puddle():
+    W.clay_puddle(0, 0)
+
+
+def clay_spring():
+    # 粘土の泉（復活の場所）：石の輪と、まん中の粘土
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0.15), major_radius=0.9, minor_radius=0.2)
+    t = bpy.context.active_object
+    for p in t.data.polygons:
+        p.use_smooth = True
+    t.data.materials.append(W.env.stone("#9a9086"))
+    c = FG.Clay("#a5785a", bump=0.9, rough=0.35)
+    c.ellip((0, 0, 0.12), (0.75, 0.75, 0.1), r=0.1)
+    c.ball((0, 0, 0.3), 0.2)
+    c.finish(0.015)
+
+
+ASSETS = {
+    "Hero_A": hero_a,
+    "Enemy_Nigori": enemy_nigori,
+    "Rock": rock,
+    "House": house,
+    "Tree": tree,
+    "ClayPuddle": clay_puddle,
+    "ClaySpring": clay_spring,
+}
+
+
+def rename_materials():
+    for m in bpy.data.materials:
+        kind = m.get("nendo_kind")
+        color = m.get("nendo_color")
+        if kind and color:
+            m.name = f"{kind}__{color}"
+
+
+def export(name):
+    C.reset_scene()
+    ASSETS[name]()
+    bpy.context.view_layer.update()
+    rename_materials()
+    for o in list(bpy.data.objects):
+        if o.type not in ("MESH", "EMPTY"):
+            bpy.data.objects.remove(o)
+    path = os.path.join(OUT, f"{name}.fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=path, use_selection=False, object_types={"MESH", "EMPTY"},
+        use_mesh_modifiers=True, mesh_smooth_type="FACE", add_leaf_bones=False,
+        apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y", bake_space_transform=True)
+    tris = sum(len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.loop_triangles)
+               for o in bpy.data.objects if o.type == "MESH" and hasattr(o.data, "loop_triangles"))
+    print(f"EXPORTED {name} -> {path}")
+
+
+names = args[1:] or list(ASSETS)
+for n in names:
+    export(n)
+print("DONE")

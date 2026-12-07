@@ -52,6 +52,9 @@ namespace Nendo.EditorTools
             pipeline.shadowDistance = 40f;
             pipeline.shadowCascadeCount = 1;
             pipeline.renderScale = 1f;
+            // SRP Batcher は切る。Nendo/Triplanar は影のパスを URP の Lit から借りていて、質感のデータの並びが違うため、
+            // SRP Batcher が入っていると色がおかしくなる（T-101 で確かめた）。描く数が少ないので、速さへの影響は小さい
+            pipeline.useSRPBatcher = false;
             EditorUtility.SetDirty(pipeline);
 
             GraphicsSettings.defaultRenderPipeline = pipeline;

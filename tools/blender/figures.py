@@ -86,6 +86,8 @@ class Clay:
 
 def emissive(name, color_hex, strength=6.0):
     m = bpy.data.materials.new(name)
+    m["nendo_kind"] = "glow"
+    m["nendo_color"] = color_hex.lstrip("#").lower()
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = C.hex_rgba(color_hex)

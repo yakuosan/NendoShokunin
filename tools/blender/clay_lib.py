@@ -38,6 +38,8 @@ def clay_material(name, color_hex, rough=0.62, bump=0.45, scale=22.0, sss=0.08):
     if key in _MATS:
         return _MATS[key]
     m = bpy.data.materials.new(name)
+    m["nendo_kind"] = "clay"
+    m["nendo_color"] = color_hex.lstrip("#").lower()
     m.use_nodes = True
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -78,6 +80,8 @@ def clay_material(name, color_hex, rough=0.62, bump=0.45, scale=22.0, sss=0.08):
 def glossy_material(name, color_hex, rough=0.15):
     """目など、つるっとした部分。"""
     m = bpy.data.materials.new(name)
+    m["nendo_kind"] = "gloss"
+    m["nendo_color"] = color_hex.lstrip("#").lower()
     m.use_nodes = True
     bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = hex_rgba(color_hex)
