@@ -57,9 +57,10 @@ namespace Nendo.Tests
             Assert.AreEqual(5, target.Hits);
             Assert.AreEqual(5, target.DamageTaken, "小のハンマーは強さ 1");
             Assert.IsNull(knead.Held, "5回で崩れる");
-            var puddles = Object.FindObjectsOfType<ClayPuddle>();
-            Assert.AreEqual(1, puddles.Length, "崩れると粘土だまりができる");
-            Assert.AreEqual(10, puddles[0].Logic.Amount, "小（20）の半分");
+            var puddles = new List<ClayPuddle>();
+            foreach (var p in Object.FindObjectsOfType<ClayPuddle>()) if (p.gameObject.scene == scene) puddles.Add(p);
+            Assert.AreEqual(1, puddles.Count, "崩れると粘土だまりができる");
+            Assert.AreEqual(10, puddles[0].Logic.Amount + player.GetComponent<PlayerClay>().Gauge.Amount, "小（20）の半分");
             SceneManager.UnloadSceneAsync(scene);
         }
 

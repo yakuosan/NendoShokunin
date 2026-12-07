@@ -19,6 +19,10 @@ namespace Nendo.Game
             firstTarget = PracticeTarget.Spawn(root, new Vector3(4.2f, 0, -1.4f)); // 粘土だまりの近く
             PracticeTarget.Spawn(root, new Vector3(-3, 0, 10));
             PracticeTarget.Spawn(root, new Vector3(4, 0, 14));
+            // 仮の敵（練習用の弱いにごり兵と、ふつうのにごり兵）
+            Enemy.Spawn(root, new Vector3(-10, 0.05f, 14), "practice");
+            Enemy.Spawn(root, new Vector3(12, 0.05f, 16), "nigori");
+            Enemy.Spawn(root, new Vector3(14, 0.05f, 12), "nigori");
             var cam = Camera.main;
             if (cam == null)
             {
