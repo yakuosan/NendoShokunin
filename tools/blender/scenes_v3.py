@@ -15,6 +15,8 @@ from mathutils import Vector  # noqa: E402
 import clay_lib as C  # noqa: E402
 import figures as FG  # noqa: E402
 import world as W  # noqa: E402
+import hero_designs as HD  # noqa: E402
+HERO = "a"  # 決まった主人公（キャラクター案_第4版の A どっしり）
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["/tmp"]
 OUT = args[0]
@@ -35,11 +37,7 @@ def project(cam, pts):
 
 
 def hero_at(x, y, rot, pose, extra=None):
-    objs = FG.hero(pose)
-    if pose == "swing":
-        objs += FG.hammer_in_hands(pose)
-    if extra:
-        objs += extra
+    objs = HD.hero(HERO, pose)
     return FG.group(objs, (x, y, W.gz(x, y) - 0.04), rot, name="hero")
 
 
@@ -82,8 +80,7 @@ for shot in SHOTS:
                                      "hero": (hx, hy, W.gz(hx, hy) + 1.0), "squash": (-0.6, 11.0, W.gz(-0.6, 11.0)),
                                      "irosui": (0.2, 14.0, W.gz(0.2, 14.0) + 2.4)})
     elif shot == "title":
-        lump = FG.clay_lump((0.01, -0.42, 0.93), 0.1)
-        hero_at(0.8, -2.2, 30, "knead", lump)
+        hero_at(0.8, -2.2, 30, "knead")
         cam = render(shot, (2.9, -7.0, 1.6), (-2.6, 2.0, 1.5), 30)
     C.render_to(os.path.join(OUT, f"scene3_{shot}.png"))
 

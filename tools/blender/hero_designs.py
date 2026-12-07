@@ -216,6 +216,35 @@ def build(D, pose="idle"):
     return objs, J
 
 
+def hammer(J):
+    """振りかぶったハンマー（両手の間から後ろ上へ）。"""
+    hand = (J["wr"][0] + J["wr"][1]) / 2
+    tip = hand + Vector((0.0, 0.5, 0.42))
+    h = Clay("#8f8a84")
+    h.capsule(hand + Vector((0, -0.05, -0.05)), tip, 0.055)
+    h.ellip(tip + Vector((0, 0.04, 0.06)), (0.34, 0.2, 0.2), r=0.14)
+    return [h.finish(0.006)]
+
+
+def lump(J):
+    """こねている粘土のかたまり（両手の間）。"""
+    p = (J["wr"][0] + J["wr"][1]) / 2 + Vector((0, -0.1, 0.02))
+    c = Clay("#a5785a")
+    c.ball(p, 0.1)
+    c.ball(p + Vector((0.04, 0, 0.03)), 0.07)
+    return [c.finish()]
+
+
+def hero(did="a", pose="idle"):
+    """決まった主人公を作る（場面用）。"""
+    objs, J = build(DESIGNS[did], pose)
+    if pose == "swing":
+        objs += hammer(J)
+    if pose == "knead":
+        objs += lump(J)
+    return objs
+
+
 def studio():
     C.soft_world("#dcd8d0", 0.5)
     bpy.ops.mesh.primitive_plane_add(size=40)
