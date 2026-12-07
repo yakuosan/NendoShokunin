@@ -9,6 +9,7 @@ namespace Nendo.Game
         {
             var loop = new GameObject("SimLoop").AddComponent<SimLoop>();
             new GameObject("Fx").AddComponent<FxPresenter>();
+            new GameObject("PerfProbe").AddComponent<PerfProbe>();
             loop.Source = new LiveInput();
             var root = new GameObject("World").transform;
             var start = Greybox.BuildRoom(root);
