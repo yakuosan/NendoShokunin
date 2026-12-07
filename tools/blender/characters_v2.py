@@ -112,7 +112,8 @@ VIEWS = {
     "side": ((3.6, 0.0, 0.9), 500, 500, 55, 0.78),
 }
 
-for did, build, bg in DESIGNS:
+def main():
+  for did, build, bg in DESIGNS:
     scn = C.reset_scene()
     stage(bg)
     build()
@@ -122,4 +123,8 @@ for did, build, bg in DESIGNS:
         C.camera(loc, (0, 0, tz), lens)
         C.setup_render(scn, w, h, samples=64 if vname == "main" else 32)
         C.render_to(os.path.join(OUT, f"char2_{did}_{vname}.png"))
-print("DONE")
+  print("DONE")
+
+
+if __name__ == "__main__":
+    main()
