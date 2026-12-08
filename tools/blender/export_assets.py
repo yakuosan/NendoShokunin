@@ -114,6 +114,22 @@ import world_objects as WO  # noqa: E402
 for _n, _f in WO.ASSETS.items():
     ASSETS[_n] = _f
 
+# キャラクター（tools/blender/cast.py）：敵5、ボス5、村人、親方。骨はまだない
+import cast as CA  # noqa: E402
+CHARACTERS = {
+    "Enemy_Nigori": "Nigori", "Enemy_Dorokko": "Dorokko", "Enemy_Katabutsu": "Katabutsu",
+    "Enemy_Doronage": "Doronage", "Enemy_Irosui": "Irosui",
+    "Boss_Dekahei": "Dekahei", "Boss_Wataame": "Wataame", "Boss_Buriki": "Buriki", "Boss_Raiun": "Raiun",
+    "Boss_NigoriOu": "NigoriOu", "NPC_Villager": "Villager", "NPC_Oyakata": "Oyakata",
+}
+for _n, _c in CHARACTERS.items():
+    ASSETS[_n] = (lambda c=_c: CA.CAST[c]())
+
+
+# 粘土の道具 9 種（tools/blender/clay_tools.py）：小・中・大・崩れかけ、持つ形／置いた形
+import clay_tools as CT  # noqa: E402
+TOOL_NAMES = list(CT.export_assets())
+ASSETS.update(CT.export_assets())
 
 def rename_materials():
     for m in bpy.data.materials:

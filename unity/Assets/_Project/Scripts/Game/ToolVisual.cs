@@ -3,7 +3,10 @@ using UnityEngine;
 
 namespace Nendo.Game
 {
-    /// <summary>手に持っている道具の、仮の見た目（⑥ で粘土のモデルに置き換える）。振る動きも見せる。</summary>
+    /// <summary>
+    /// 手に持っている道具の見た目。粘土の道具のモデル（Tool_〇〇_S/M/L、原点は握る位置、柄は +Y）を持つ。
+    /// モデルがないとき（ArtSet がない）は、仮の箱の形。振る動きも見せる。
+    /// </summary>
     public class ToolVisual : MonoBehaviour
     {
         PlayerKnead knead;
@@ -58,6 +61,7 @@ namespace Nendo.Game
             root.SetParent(pivot, false);
             current = root;
             float k = 0.8f + 0.25f * size;
+            if (Dress(root, type, size, k)) return;
             var clayCol = new Color(0.6f, 0.58f, 0.55f);
             if (type == "hammer")
             {
@@ -90,6 +94,42 @@ namespace Nendo.Game
             {
                 Part(PrimitiveType.Cube, root, new Vector3(0, 0.3f, 0), new Vector3(0.2f, 0.6f, 0.2f) * k, clayCol);
             }
+        }
+
+        /// <summary>持つ形のモデルの名前。かさは閉じた形、ばねは縮めた形、おとり人形は杭だけの形。</summary>
+        public static string HeldModel(string type, int size)
+        {
+            string tag = size <= 0 ? "S" : size == 1 ? "M" : "L";
+            string tool = char.ToUpperInvariant(type[0]) + type.Substring(1);
+            if (type == "umbrella") return $"Tool_{tool}_{tag}_Closed";
+            if (type == "spring" || type == "decoy") return $"Tool_{tool}_{tag}_Held";
+            if (type == "ladder" || type == "board") return $"Tool_{tool}_S";   // 長い物は、小さくたたんだ形で持つ
+            return $"Tool_{tool}_{tag}";
+        }
+
+        /// <summary>持つ形のモデルを root の下に着せる（柄は +Y）。モデルがないときは false。</summary>
+        public static bool Dress(Transform root, string type, int size, float k)
+        {
+            var prefab = ArtSet.Load()?.Model(HeldModel(type, size));
+            if (prefab == null) return false;
+            var go = Object.Instantiate(prefab, root, false);
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+            var t = go.transform;
+            if (type == "ball") t.localPosition = new Vector3(0, 0.1f, 0.15f);
+            else if (type == "spring") { t.localPosition = new Vector3(0, 0.1f, 0.12f); t.localScale = Vector3.one * 0.8f; }
+            else if (type == "ladder")
+            {
+                // 置くと長さ 2／3／4 m。持つときは、たたんだように短く見せる
+                t.localScale = Vector3.one * (0.7f * k / 2.0f);
+            }
+            else if (type == "board")
+            {
+                float s = 0.7f * k / 2.0f;
+                t.localScale = Vector3.one * s;
+                t.localRotation = Quaternion.Euler(-90, 0, 0);       // 寝かせた板を、柄のように立てて持つ
+                t.localPosition = new Vector3(0, 1.0f * s, 0);
+            }
+            return true;
         }
 
         static Transform FindDeep(Transform t, string name)

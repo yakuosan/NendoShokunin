@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ねんど職人 UIモック：プレイ中HUD＋9方向の円形メニュー</title>
+<!-- フォント：M PLUS Rounded 1c（読めないときは丸ゴシックで代わりに表示） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  /* 見た目の統一ルール：A 粘土プレート風（UI_SPEC.md、2026-12-08 決定） */
+  :root {
+    --clay: #D9A27A;        /* 粘土色（塗り） */
+    --clay-deep: #B97A50;   /* 粘土色の濃い所 */
+    --clay-dark: #8a5a3a;
+    --ink: #3A2A20;         /* 文字色・縁取り色 */
+    --cream: #FFF3E2;       /* メイン：板の地 */
+    --warn: #E5482B;        /* 警告 */
+    --heart: #EE6A73;       /* ハート */
+    --missing: #A9A39C;     /* 未所持の灰色 */
+    --missing-plate: #E4DED6;
+    --gold: #FFD36A;        /* 選択中 */
+    /* 影（3層）：厚み・空気の影・上のつや */
+    --plate-shadow: inset 0 5px 0 rgba(255,255,255,.7), inset 0 -6px 0 rgba(58,42,32,.12), 0 6px 0 rgba(58,42,32,.55), 0 10px 22px rgba(0,0,0,.30);
+    --plate-pressed: inset 0 5px 0 rgba(255,255,255,.7), inset 0 -6px 0 rgba(58,42,32,.12), 0 1px 0 rgba(58,42,32,.55), 0 4px 10px rgba(0,0,0,.25);
+    --wobbly: 51% 49% 47% 53% / 52% 47% 53% 48%;   /* 手でこねた、少しいびつな丸 */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #1d1b1a; overflow: hidden;
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+
+  /* ───────── 確かめ用の切り替え（ゲームの外。上のはし） ───────── */
+  #tools {
+    position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 50;
+    display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 98vw;
+    font-size: 12px; color: #eee;
+  }
+  #tools button, #tools select {
+    font: inherit; font-weight: 800; color: #3a2a20; background: #f1e6d8; border: 2px solid #6b5a4c;
+    border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  }
+  #tools button.on { background: #ffd36a; }
+  #tools .sep { width: 1px; background: #666; margin: 0 2px; }
+  #debug { position: fixed; bottom: 4px; left: 8px; color: #bbb; font-size: 11px; z-index: 50; pointer-events: none; }
+
+  /* ───────── 画面（基準 1920×1080 を、窓に合わせて縮める） ───────── */
+  #viewport { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; flex: none; overflow: hidden;
+    transform-origin: center center; touch-action: none; border-radius: 0;
+  }
+  body.phone #stage { border-radius: 70px; box-shadow: 0 0 0 14px #111, 0 0 0 16px #444; }
+
+  /* 背景（世界）：灰色とカラーを切り替える */
+  #world { position: absolute; inset: 0; transition: filter .5s; }
+  body.grey #world { filter: grayscale(1) brightness(.95) contrast(.95); }
+  #world svg { width: 100%; height: 100%; display: block; }
+
+  /* 画面のまん中 70%（空けておく所）の枠 */
+  #center70 {
+    position: absolute; left: 15%; top: 15%; width: 70%; height: 70%;
+    border: 4px dashed rgba(255,255,255,.75); border-radius: 30px; pointer-events: none; display: none;
+    box-shadow: inset 0 0 0 4px rgba(0,0,0,.25);
+  }
+  #center70 span { position: absolute; top: 8px; left: 16px; color: #fff; font-size: 26px; text-shadow: 0 2px 4px #000; }
+  body.show70 #center70 { display: block; }
+  /* スマホの安全な範囲（カメラの切り欠き・角の丸み） */
+  #safe { position: absolute; inset: 0 90px; border: 3px dotted rgba(255,120,120,.8); pointer-events: none; display: none; }
+  body.phone.show70 #safe { display: block; }
+
+  /* ───────── HUD の共通：太い縁取り＋柔らかい影（灰色でもカラーでも読める） ───────── */
+  .puffy {
+    background: var(--cream);
+    border: 6px solid var(--ink);
+    border-radius: var(--wobbly);
+    box-shadow: var(--plate-shadow);
+  }
+  .outline-text {
+    color: #fff; font-weight: 800;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 9px var(--ink);
+    text-shadow: 0 5px 0 rgba(58,42,32,.55);
+  }
+
+  /* 左上：ハート3つ＋粘土ゲージ（1つのまとまり） */
+  /* 上下の余白を詰めた：ゲージの数字の下のはしは 140px 前後（中央70%の枠の上のはしは 162px） */
+  #vitals { position: absolute; left: 40px; top: 24px; display: flex; flex-direction: column; gap: 2px; }
+  body.phone #vitals { left: 112px; top: 26px; }
+  #hearts { display: flex; gap: 4px; }
+  .heart { width: 66px; height: 60px; transition: transform .2s; filter: drop-shadow(0 5px 0 rgba(58,42,32,.55)); }
+  .heart.hit { animation: hit .45s; }
+  @keyframes hit { 0% { transform: scale(1.35) rotate(-8deg); } 60% { transform: scale(.85); } 100% { transform: scale(1); } }
+  #hearts.last .heart.full { animation: beat 0.9s infinite; }
+  @keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  #gauge { position: relative; width: 330px; height: 50px; padding: 6px; display: flex; align-items: center; margin-left: 62px; border-radius: 26px 30px 27px 31px / 25px 26px 24px 25px; }
+  #gaugeFill {
+    height: 100%; border-radius: 999px; background: linear-gradient(#E7B78F, var(--clay) 55%, var(--clay-deep));
+    box-shadow: inset 0 4px 0 rgba(255,255,255,.4); transition: width .25s;
+  }
+  /* こねる中の予告：残る分はふつうの塗り、減る分だけ高コントラストの斜線＋境目の縦線 */
+  #gaugeCost { position: absolute; top: 6px; bottom: 6px; border-radius: 0 999px 999px 0; background: repeating-linear-gradient(45deg, #E5482B 0 9px, #FFF3E2 9px 16px); border-left: 5px solid var(--ink); display: none; }
+  #gaugeNum { position: absolute; left: 340px; top: 50%; transform: translateY(-50%); font-size: 40px; line-height: 1; }
+  /* 左の粘土の印は、ゲージから離して置く（つまみに見えないように） */
+  #gauge .blob { position: absolute; left: -66px; top: 50%; transform: translateY(-50%); width: 54px; height: 48px; filter: drop-shadow(0 4px 0 rgba(58,42,32,.5)); }
+  #gaugeWarn { position: absolute; left: 418px; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; display: none; }
+  #gauge.low #gaugeWarn { display: block; }
+  #gauge.low { animation: low 1s infinite, shake .5s infinite; }
+  @keyframes shake { 0%,100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+  #gauge.bump { animation: shake .35s; }
+  #gauge.full { box-shadow: 0 0 0 6px rgba(255,211,106,.6), 0 0 22px rgba(255,211,106,.9), var(--plate-shadow); }
+  #gauge .spark { position: absolute; width: 30px; height: 30px; display: none; }
+  #gauge.full .spark { display: block; animation: twinkle 1.2s infinite; }
+  @keyframes twinkle { 0%,100% { transform: scale(.7); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
+  @keyframes low { 0%,100% { border-color: var(--ink); } 50% { border-color: var(--warn); box-shadow: 0 0 0 5px rgba(229,72,43,.35), var(--plate-shadow); } }
+
+  /* 左下：今持っている型（道具） */
+  #held { position: absolute; left: 44px; bottom: 40px; display: flex; align-items: flex-end; gap: 10px; }
+  body.phone #held { display: none; }   /* 左の親指（スティック）の下になるので、スマホでは使うボタンに出す */
+  #heldBadge { width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; position: relative; }
+  #heldBadge svg { width: 92px; height: 92px; }
+  #heldBadge.empty { background: rgba(255,243,226,.45); border-style: dashed; }
+  #heldBadge.pop { animation: pop .4s; }
+  @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  #heldSize { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-end; }
+  /* 大きさの印：・ ○ ◯（小・中・大で丸が大きくなる）。今の大きさだけ塗り、少し大きく見せる */
+  /* 大きさの印（1.3倍）。未選択は薄い灰色、今の大きさだけ粘土色 */
+  .dot { position: relative; border-radius: 50%; border: 5px solid var(--ink); background: #D9D1C6; box-shadow: 0 3px 0 rgba(58,42,32,.45); transition: transform .15s; }
+  .dot.s0 { width: 29px; height: 29px; }
+  .dot.s1 { width: 42px; height: 42px; }
+  .dot.s2 { width: 57px; height: 57px; }
+  .dot.on { background: var(--clay); transform: scale(1.1); box-shadow: 0 0 0 5px #fff, 0 3px 0 5px rgba(58,42,32,.45); }
+  .dot.no { opacity: .5; }
+  .dot.no::after { content: "×"; position: absolute; inset: -8px; display: flex; align-items: center; justify-content: center; color: var(--warn); font-size: 36px; font-weight: 800; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  #useSize { position: absolute; bottom: 26px; display: flex; gap: 6px; align-items: flex-end; }
+  #useSize .dot { border-width: 4px; box-shadow: none; }
+  #useSize .dot.s0 { width: 18px; height: 18px; } #useSize .dot.s1 { width: 26px; height: 26px; } #useSize .dot.s2 { width: 35px; height: 35px; }
+  #useSize .dot.on { box-shadow: 0 0 0 3px #fff; }
+
+  /* 右上：メニュー */
+  #menuBtn { position: absolute; right: 40px; top: 36px; width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  body.phone #menuBtn { right: 120px; top: 40px; }
+  #menuBtn i { display: block; width: 46px; height: 8px; border-radius: 6px; background: var(--ink); box-shadow: 0 -16px 0 var(--ink), 0 16px 0 var(--ink); }
+  .pressed { transform: translateY(5px); box-shadow: var(--plate-pressed) !important; filter: brightness(.9); }   /* 板が 5px 沈み、少し暗く */
+  /* 自動保存の印：右上（メニューの左横）、クリーム色の丸い下地 */
+  #saveDot { position: absolute; right: 162px; top: 46px; width: 84px; height: 84px; display: none; align-items: center; justify-content: center; border-width: 5px; }
+  #saveDot svg { width: 60px; height: 60px; animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #saveDot.on { display: flex; }
+  body.phone #saveDot { right: 242px; top: 50px; }
+  /* 狙いの印（世界の上に出す UI。灰色にしない） */
+  #aim { position: absolute; left: 1134px; top: 462px; width: 92px; height: 82px; filter: drop-shadow(0 5px 0 rgba(58,42,32,.55)); pointer-events: none; animation: bob 1s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(8px); } }
+  #puddleGuide { position: absolute; left: 600px; top: 704px; width: 320px; height: 112px; pointer-events: none; }
+
+  /* 主人公（仮の丸） */
+  #hero { position: absolute; left: 960px; top: 700px; width: 120px; height: 150px; margin-left: -60px; margin-top: -150px; transition: transform .08s linear; }
+
+  /* ───────── スマホのボタン ───────── */
+  .touch { display: none; }
+  body.phone .touch { display: flex; }
+  .tbtn {
+    position: absolute; align-items: center; justify-content: center; flex-direction: column;
+    font-size: 30px; font-weight: 800; color: var(--ink); cursor: pointer;
+  }
+  .tbtn svg { width: 55%; height: 55%; }
+  #btnJump svg, #btnKnead svg { width: 52%; height: 52%; margin-top: -6px; }
+  #btnScoop svg { width: 62%; height: 62%; margin-top: -6px; }
+  .tbtn small { font-size: 26px; margin-top: -4px; }
+  #btnUse   { width: 220px; height: 220px; right: 150px; bottom: 70px; background: #ffe2a8; }
+  #btnUse svg { width: 46%; height: 46%; margin-top: -26px; }
+  #btnUse small { margin-top: -2px; }
+  #btnKnead { width: 160px; height: 160px; right: 400px; bottom: 60px; }
+  #btnJump  { width: 160px; height: 160px; right: 190px; bottom: 320px; }
+  /* 比較用（不採用）：すくうボタン。正円 */
+  #btnScoop { width: 140px; height: 140px; aspect-ratio: 1; right: 410px; bottom: 260px; display: none !important; border-radius: 50%; }
+  body.phone.scoop #btnScoop { display: flex !important; }
+  .tbtn.disabled { opacity: .45; border-style: dashed; box-shadow: none; }   /* 道具がない：薄く＋破線（空の入れ物） */
+  .tbtn { transition: opacity .15s, transform .15s; }
+  body.kneading .tbtn:not(#btnKnead) { opacity: 0; pointer-events: none; }   /* こねている間は、ほかのボタンを完全に隠す */
+  .tbtn.warn { border-color: var(--warn); box-shadow: 0 0 0 6px rgba(229,72,43,.35), var(--plate-shadow); }
+  .tbtn.warn svg { filter: grayscale(1) opacity(.55); }
+  .tbtn .mark { position: absolute; right: -8px; top: -8px; width: 50px; height: 50px; border-radius: 50%; background: var(--warn); border: 5px solid var(--ink); color: #fff; font-size: 32px; font-weight: 800; display: none; align-items: center; justify-content: center; line-height: 1; }
+  .tbtn.warn .mark { display: flex; }
+  #stick { position: absolute; width: 230px; height: 230px; border-radius: 50%; border: 6px solid rgba(58,42,32,.7); background: rgba(255,243,226,.35); display: none; pointer-events: none; }
+  #stick i { position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; background: var(--cream); border: 6px solid var(--ink); }
+  #stickHint { position: absolute; left: 190px; bottom: 120px; width: 170px; height: 170px; border-radius: 50%; border: 5px dashed rgba(255,255,255,.75); display: none; pointer-events: none; }
+  body.phone:not(.walked) #stickHint, body.phone.ghost #stickHint { display: block; }   /* 一度歩くまでだけ出す */
+  #lookTrail { position: absolute; width: 60px; height: 60px; margin: -30px; border-radius: 50%; border: 5px solid rgba(255,255,255,.8); display: none; pointer-events: none; }
+
+  /* ───────── 9方向の円形メニュー ───────── */
+  #ring { position: absolute; width: 0; height: 0; display: none; pointer-events: none; z-index: 5; }
+  #ring.open { display: block; }
+  #ringDisk { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(rgba(58,42,32,.0) 30%, rgba(58,42,32,.35) 31%, rgba(58,42,32,.35) 70%, rgba(58,42,32,0) 71%); }
+  .slot {
+    position: absolute; width: 124px; height: 124px; margin: -62px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; transition: transform .1s, background .1s;
+  }
+  .slot svg { width: 76px; height: 76px; }
+  .slot.sel { background: #ffd36a; transform: scale(1.22); z-index: 2; }
+  /* 未所持：隠れた型は「？」だけ（形を見せない）。薄めの茶の破線と落ち着いた下地で、所持している型を主役にする */
+  .slot.locked { background: #D9D1C6; border-style: dashed; border-color: #9E8C7A; box-shadow: inset 0 3px 0 rgba(255,255,255,.35), 0 2px 0 rgba(58,42,32,.25); }
+  .slot.locked svg { display: none; }
+  .slot.locked::after { content: "？"; position: absolute; font-size: 58px; font-weight: 800; color: #F1EBE3; -webkit-text-stroke: 4px #9E8C7A; paint-order: stroke fill; }
+  .slot.short { box-shadow: 0 0 0 8px var(--warn), var(--plate-shadow) !important; }
+  #ringCenter {
+    position: absolute; width: 230px; height: 230px; margin: -115px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  #ringName { font-size: 38px; line-height: 1.1; }
+  #ringSize { display: flex; gap: 8px; margin: 8px 0 4px; align-items: flex-end; }
+  #ringSize .dot { border-width: 4px; }
+  #ringSize .dot.s0 { width: 22px; height: 22px; } #ringSize .dot.s1 { width: 31px; height: 31px; } #ringSize .dot.s2 { width: 42px; height: 42px; }
+  #ringCost { font-size: 28px; }
+  #ringCenter.maxed { animation: puff .35s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes puff { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  #ringTimer { position: absolute; left: -138px; top: -138px; width: 276px; height: 276px; pointer-events: none; }
+  #cancelMark { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 5px dashed rgba(255,255,255,.85); pointer-events: none; }
+  #stage.slow #world { filter: saturate(.6) brightness(.8); }
+  body.grey #stage.slow #world { filter: grayscale(1) brightness(.75); }
+
+  /* 出てすぐ消える表示 */
+  #toast { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); font-size: 40px; padding: 12px 36px; opacity: 0; transition: opacity .3s; white-space: nowrap; border-radius: 40px 44px 38px 46px / 42px 40px 44px 38px; }
+  #toast.on { opacity: 1; }
+
+  /* メニュー（仮） */
+  #pause { position: absolute; inset: 0; background: rgba(30,24,20,.55); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; gap: 30px; flex-direction: column; z-index: 20; }
+  #pause.on { display: flex; }
+  /* メニューのボタン：横長なので px の角丸（高さの 50% を角ごとに少しずらす） */
+  #pause .item { width: 520px; height: 108px; font-size: 44px; display: flex; align-items: center; justify-content: center; gap: 18px; cursor: pointer; border-radius: 52px 56px 50px 58px / 50px 54px 52px 50px; }
+  #pause .item svg { width: 66px; height: 66px; }
+  #pause .item.sel { background: var(--gold); }
+  #pause .item.small { width: 300px; height: 90px; font-size: 36px; background: #F1E6D8; border-radius: 44px 48px 42px 47px / 45px 43px 46px 44px; }
+  #pause .item.small svg { width: 48px; height: 48px; }
+</style>
+</head>
+<body class="grey">
+
+<div id="tools">
+  <button id="tPc" class="on">PC表示</button><button id="tPhone">スマホ横持ち</button>
+  <span class="sep"></span>
+  <button id="tGrey" class="on">灰色の世界</button><button id="tColor">色が戻った世界</button>
+  <span class="sep"></span>
+  <button id="t70">中央70%の枠</button>
+  <select id="tRing" title="円形メニューの出る場所">
+    <option value="center">円：画面の中心</option>
+    <option value="button">円：こねるボタンの上</option>
+    <option value="finger">円：押した所</option>
+  </select>
+  <button id="tScoop">比較：すくうボタン（不採用）</button>
+  <button id="tGhost">スティックの印を常に出す</button>
+  <button id="tSave">自動保存の印</button>
+  <span class="sep"></span>
+  <button id="tAll">型を全部持つ</button>
+  <button id="tClay">粘土 +20</button>
+  <button id="tHurt">ダメージ</button>
+</div>
+<div id="debug"></div>
+
+<div id="viewport">
+  <div id="stage">
+    <!-- 世界（凝った絵は描かない：空・丘・道・木・岩・家の図形だけ） -->
+    <div id="world">
+      <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3f0"/><stop offset="1" stop-color="#e8f3ff"/></linearGradient>
+          <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc760"/><stop offset="1" stop-color="#5f9e3c"/></linearGradient>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#sky)"/>
+        <ellipse cx="380" cy="560" rx="700" ry="200" fill="#a9cf7e"/>
+        <ellipse cx="1600" cy="580" rx="760" ry="230" fill="#9cc874"/>
+        <rect y="540" width="1920" height="540" fill="url(#grass)"/>
+        <path d="M860 1080 C 900 820, 980 700, 960 560 L 1010 560 C 1040 700, 1120 820, 1200 1080 Z" fill="#d8c29a"/>
+        <g id="trees">
+          <rect x="250" y="430" width="30" height="140" rx="12" fill="#7a5236"/><circle cx="265" cy="410" r="90" fill="#4f8a3a"/>
+          <rect x="1600" y="440" width="34" height="150" rx="12" fill="#7a5236"/><circle cx="1617" cy="420" r="105" fill="#4f8a3a"/>
+          <rect x="1380" y="500" width="22" height="90" rx="10" fill="#7a5236"/><circle cx="1391" cy="485" r="62" fill="#5d9a44"/>
+        </g>
+        <g id="house"><rect x="1180" y="430" width="230" height="150" rx="14" fill="#e8dcc4"/><path d="M1160 440 L1295 340 L1430 440 Z" fill="#b0523a"/><rect x="1270" y="500" width="50" height="80" rx="10" fill="#7a5236"/></g>
+        <ellipse cx="560" cy="700" rx="120" ry="60" fill="#8b8478"/><ellipse cx="520" cy="680" rx="60" ry="34" fill="#a19a8e"/>
+        <g id="spring"><ellipse cx="1500" cy="800" rx="110" ry="38" fill="#9a9086"/><ellipse cx="1500" cy="790" rx="76" ry="22" fill="#a5785a"/></g>
+        <g id="puddle"><ellipse cx="760" cy="760" rx="120" ry="34" fill="#a5785a"/><ellipse cx="740" cy="752" rx="54" ry="12" fill="#c98a5e"/>
+</g>
+        <!-- 敵（にごり兵の形） -->
+        <g id="enemy" transform="translate(1180 720)">
+          <ellipse cx="0" cy="40" rx="60" ry="14" fill="rgba(0,0,0,.2)"/>
+          <ellipse cx="0" cy="-30" rx="55" ry="70" fill="#6f6a78"/><circle cx="0" cy="-105" r="38" fill="#6f6a78"/>
+          <circle cx="-13" cy="-108" r="7" fill="#fff6c8"/><circle cx="13" cy="-108" r="7" fill="#fff6c8"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 主人公（仮の形：ずんぐりした粘土） -->
+    <svg id="hero" viewBox="0 0 120 150">
+      <ellipse cx="60" cy="142" rx="44" ry="8" fill="rgba(0,0,0,.25)"/>
+      <ellipse cx="60" cy="98" rx="48" ry="44" fill="#d9a27a"/>
+      <ellipse cx="60" cy="96" rx="40" ry="28" fill="#f4efe6"/>
+      <circle cx="60" cy="44" r="34" fill="#d9a27a"/>
+      <path d="M45 44 q6 4 12 0 M64 44 q6 4 12 0" stroke="#3a2a20" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="66" y="0" width="8" height="26" rx="4" fill="#8a5a3a" transform="rotate(18 70 14)"/>
+    </svg>
+
+    <!-- 世界の上に出す UI：すくえる地面の黄色い点線、狙いの印（灰色の世界でも色のまま） -->
+    <svg id="puddleGuide" viewBox="0 0 320 112"><ellipse cx="160" cy="56" rx="148" ry="46" fill="none" stroke="#FFD36A" stroke-width="8" stroke-dasharray="20 14" stroke-linecap="round"/></svg>
+    <svg id="aim" viewBox="0 0 92 82"><path d="M46 74 Q 41 78, 37 72 L 10 22 Q 6 12, 17 11 L 75 11 Q 86 12, 82 22 L 55 72 Q 51 78, 46 74 Z" fill="#FFD36A" stroke="#3A2A20" stroke-width="7" stroke-linejoin="round"/><path d="M24 20 h22" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>
+
+    <div id="center70"><span>画面のまん中 70%（空けておく所）</span></div>
+    <div id="safe"></div>
+
+    <!-- 左上：ハート3つ＋粘土ゲージ -->
+    <div id="vitals">
+      <div id="hearts"></div>
+      <div id="gauge" class="puffy">
+        <svg class="blob" viewBox="0 0 54 48"><path d="M6 30 C 0 14, 16 3, 28 8 C 42 1, 56 17, 46 30 C 42 44, 12 46, 6 30 Z" fill="#C98A5E" stroke="#3A2A20" stroke-width="5" stroke-linejoin="round"/><path d="M14 18 q4 -5 10 -4" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".7"/></svg>
+        <div id="gaugeFill"></div>
+        <div id="gaugeCost"></div>
+        <div id="gaugeNum" class="outline-text">64</div>
+        <svg id="gaugeWarn" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#E5482B" stroke="#3A2A20" stroke-width="4.5"/><path class="cut" d="M32 16 V 36" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle class="cut" cx="32" cy="47" r="4.5" fill="#fff"/></svg>
+        <svg class="spark" style="left:140px;top:-24px" viewBox="0 0 64 64"><path d="M32 2 L 38 24 L 60 32 L 38 40 L 32 62 L 26 40 L 4 32 L 26 24 Z" fill="#FFD36A" stroke="#3A2A20" stroke-width="5" stroke-linejoin="round"/></svg>
+        <svg class="spark" style="left:290px;top:-16px;width:22px;height:22px;animation-delay:.4s" viewBox="0 0 64 64"><path d="M32 2 L 38 24 L 60 32 L 38 40 L 32 62 L 26 40 L 4 32 L 26 24 Z" fill="#FFD36A" stroke="#3A2A20" stroke-width="6" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+
+    <!-- 左下：今持っている型 -->
+    <div id="held">
+      <div id="heldBadge" class="puffy"></div>
+      <div id="heldSize" title="大きさ（小・中・大）"><span class="dot s0"></span><span class="dot s1"></span><span class="dot s2"></span></div>
+    </div>
+
+    <!-- 右上：メニュー -->
+    <div id="menuBtn" class="puffy" title="メニュー（Esc）"><i></i></div>
+    <div id="saveDot" class="puffy"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="21" fill="none" stroke="#3A2A20" stroke-width="5" stroke-dasharray="9 7" opacity=".45"/><path d="M32 11 A 21 21 0 0 1 53 32" stroke="#3A2A20" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M32 11 A 21 21 0 0 1 53 32" stroke="#D9A27A" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="32" r="10" fill="#D9A27A" stroke="#3A2A20" stroke-width="4.5"/></svg></div>
+
+    <!-- スマホのボタン -->
+    <div id="btnScoop" class="tbtn puffy touch"><svg viewBox="0 0 100 100">
+      <path d="M50 8 C 56 20, 64 28, 64 36 A 14 14 0 0 1 36 36 C 36 28, 44 20, 50 8 Z" fill="#c98a5e" stroke="#3a2a20" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M44 30 q3 -5 6 -6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"/>
+      <path d="M10 58 C 14 86, 86 86, 90 58 Z" fill="#c98a5e" stroke="#3a2a20" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M10 58 H90" stroke="#3a2a20" stroke-width="7" stroke-linecap="round"/>
+      <path d="M26 66 q8 8 20 6" stroke="#e7b78f" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </svg><small>すくう</small></div>
+    <div id="btnJump" class="tbtn puffy touch"><svg viewBox="0 0 64 64"><path d="M32 6 L 56 32 H 42 V 50 Q 42 56, 36 56 H 28 Q 22 56, 22 50 V 32 H 8 Z" fill="#FFF3E2" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/></svg><small>ジャンプ</small></div>
+    <div id="btnKnead" class="tbtn puffy touch"><svg viewBox="0 0 64 64"><path d="M8 22 A 26 26 0 0 1 30 6" stroke="#3A2A20" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M27 2 L 33 6 L 27 11" stroke="#3A2A20" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 42 A 26 26 0 0 1 34 58" stroke="#3A2A20" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M37 62 L 31 58 L 37 53" stroke="#3A2A20" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 38 C 13 27, 23 17, 32 21 C 42 15, 52 27, 46 38 C 43 49, 22 50, 18 38 Z" fill="#C98A5E" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/><path d="M27 33 q3 3 7 1 M36 30 q3 3 6 1" stroke="#8A5A3A" stroke-width="3" fill="none" stroke-linecap="round"/></svg><small>こねる</small><span class="mark">！</span></div>
+    <div id="btnUse" class="tbtn puffy touch"><svg id="useIcon" viewBox="0 0 100 100"></svg><small>使う</small><div id="useSize"><span class="dot s0"></span><span class="dot s1"></span><span class="dot s2"></span></div></div>
+    <div id="stick"><i></i></div>
+    <div id="stickHint"></div>
+    <div id="lookTrail"></div>
+
+    <!-- 9方向の円形メニュー -->
+    <div id="ring">
+      <div id="ringDisk"></div>
+      <div id="cancelMark"></div>
+      <svg id="ringTimer" viewBox="0 0 276 276"><circle cx="138" cy="138" r="128" fill="none" stroke="rgba(58,42,32,.3)" stroke-width="10"/><circle id="ringTimerArc" cx="138" cy="138" r="128" fill="none" stroke="#ffd36a" stroke-width="10" stroke-linecap="round" transform="rotate(-90 138 138)" stroke-dasharray="804" stroke-dashoffset="0"/></svg>
+      <div id="ringCenter" class="puffy">
+        <div id="ringName">ボール</div>
+        <div id="ringSize"><span class="dot s0"></span><span class="dot s1"></span><span class="dot s2"></span></div>
+        <div id="ringCost">粘土 20</div>
+      </div>
+    </div>
+    <div id="toast" class="puffy"></div>
+
+    <div id="pause">
+      <div class="item puffy sel"><svg viewBox="0 0 64 64"><path d="M6 14 L 22 8 L 42 14 L 58 8 V 50 L 42 56 L 22 50 L 6 56 Z" fill="#E8DCC4" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/><path d="M22 8 V50 M42 14 V56" stroke="#3A2A20" stroke-width="4" opacity=".55"/><path d="M12 38 q8 -10 16 -4 q8 6 18 -6" stroke="#6FAE4A" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="48" cy="22" r="4" fill="#EE6A73" stroke="#3A2A20" stroke-width="3"/></svg>地図</div><div class="item puffy"><svg viewBox="0 0 64 64"><path d="M14 6 H 44 L 52 14 V 58 H 14 Z" fill="#FFF3E2" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/><path d="M22 24 H44 M22 34 H44 M22 44 H36" stroke="#3A2A20" stroke-width="4.5" stroke-linecap="round"/><circle cx="46" cy="48" r="10" fill="#FFD36A" stroke="#3A2A20" stroke-width="4.5"/></svg>記録</div><div class="item puffy"><svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="M32 4 l5 7 l8 -3 l2 8 l8 2 l-3 8 l7 5 l-7 5 l3 8 l-8 2 l-2 8 l-8 -3 l-5 7 l-5 -7 l-8 3 l-2 -8 l-8 -2 l3 -8 l-7 -5 l7 -5 l-3 -8 l8 -2 l2 -8 l8 3 Z M32 18 a14 14 0 1 0 0.01 0 Z" fill="#B8B0A6" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/></svg>設定</div><div class="item puffy"><svg viewBox="0 0 64 64"><path d="M8 30 L 32 8 L 56 30" stroke="#3A2A20" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 28 V 54 H 50 V 28" fill="#E8DCC4" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/><rect x="27" y="38" width="10" height="16" rx="4" fill="#8A5A3A" stroke="#3A2A20" stroke-width="3"/></svg>タイトルへ</div>
+      <div class="item puffy small" id="pauseClose"><svg viewBox="0 0 64 64"><path d="M18 18 L46 46 M46 18 L18 46" stroke="#3A2A20" stroke-width="9" stroke-linecap="round"/></svg>閉じる</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ───────── 型（9つ、上から時計回りに 40°ずつ）。隠れた型3つは、はじめは持っていない ─────────
+  const MOLDS = [
+    { id: "ball", name: "ボール" }, { id: "hammer", name: "ハンマー" }, { id: "ladder", name: "はしご" },
+    { id: "board", name: "板" }, { id: "shield", name: "盾" }, { id: "umbrella", name: "かさ" },
+    { id: "spring", name: "ばね", hidden: true }, { id: "boomerang", name: "ブーメラン", hidden: true }, { id: "decoy", name: "おとり人形", hidden: true },
+  ];
+  const ICON = {
+    ball: '<g transform="scale(1.5625)"><path d="M32 15.5 C 43 15, 51 23, 50.5 33.5 C 50 44, 42.5 51.5, 31.5 51 C 21 50.5, 13.5 43, 14 32.5 C 14.5 22, 22 16, 32 15.5 Z" fill="#D9824F" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/> <path d="M36.5 36.5 c 2.5 -1.5, 6 -0.5, 6.5 2.5 c 0.5 3, -2.5 5, -5 4 c -2.5 -1, -3.5 -4.5, -1.5 -6.5 Z" fill="#B8653A"/> <path class="hl" d="M22.5 28 q3 -6 10 -6.5" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/></g>',
+    hammer: '<g transform="scale(1.5625)"><rect x="27.5" y="24" width="9" height="34" rx="4.5" fill="#8A5A3A" stroke="#3A2A20" stroke-width="4.5"/> <rect x="8" y="7" width="48" height="21" rx="10" fill="#C98A5A" stroke="#3A2A20" stroke-width="4.5"/> <path class="hl" d="M15 14 h10" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".7"/></g>',
+    ladder: '<g transform="scale(1.5625)"><path d="M18 6 V58 M46 6 V58 M18 18 H46 M18 32 H46 M18 46 H46" stroke="#3A2A20" stroke-width="9" stroke-linecap="round" fill="none"/> <path d="M18 6 V58 M46 6 V58 M18 18 H46 M18 32 H46 M18 46 H46" stroke="#C9A06A" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>',
+    board: '<g transform="scale(1.5625)"><g transform="rotate(-22 32 32)"> <path d="M5 30 Q 5 23, 12 23 L 52 23 Q 59 23, 59 30 L 59 38 Q 59 45, 52 45 L 12 45 Q 5 45, 5 38 Z" fill="#8A5A3A" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/> <path d="M5 27 Q 5 18, 12 18 L 52 18 Q 59 18, 59 27 L 59 32 Q 59 39, 52 39 L 12 39 Q 5 39, 5 32 Z" fill="#B98A5E" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/> <path class="hl" d="M13 24 h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".6"/> <path d="M24 33 h18" stroke="#8A5A3A" stroke-width="2.5" stroke-linecap="round" opacity=".8"/> <circle cx="12" cy="28.5" r="2.2" fill="#3A2A20"/><circle cx="52" cy="28.5" r="2.2" fill="#3A2A20"/> </g></g>',
+    shield: '<g transform="scale(1.5625)"><path d="M32 5 C 40 8, 50 8, 55 10 C 56 33, 47 48, 32 59 C 17 48, 8 33, 9 10 C 14 8, 24 8, 32 5 Z" fill="#8A96A8" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/> <circle cx="32" cy="29" r="7" fill="#5F6B7A" stroke="#3A2A20" stroke-width="3.5"/> <path class="hl" d="M17 16 q6 -3 12 -3" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/></g>',
+    umbrella: '<g transform="scale(1.5625)"><path d="M32 46 V54 q0 6 -6 6 q-5 0 -5 -5" stroke="#3A2A20" stroke-width="7.5" fill="none" stroke-linecap="round"/> <path d="M32 46 V54 q0 6 -6 6 q-5 0 -5 -5" stroke="#8A5A3A" stroke-width="3" fill="none" stroke-linecap="round"/> <path d="M5 36 C 6 18, 18 8, 32 8 C 46 8, 58 18, 59 36 Q 53 31, 46 36 Q 39 31, 32 36 Q 25 31, 18 36 Q 11 31, 5 36 Z" fill="#D96A5A" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/> <circle cx="32" cy="7" r="3" fill="#3A2A20"/> <path class="hl" d="M16 22 q6 -8 14 -9" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/></g>',
+    spring: '<g transform="scale(1.5625)"><path d="M16 18 L48 29 L16 40 L48 49" stroke="#3A2A20" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/> <path d="M16 18 L48 29 L16 40 L48 49" stroke="#D9A23A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/> <rect x="10" y="4" width="44" height="9" rx="4.5" fill="#B5532F" stroke="#3A2A20" stroke-width="4.5"/> <rect x="10" y="51" width="44" height="9" rx="4.5" fill="#B5532F" stroke="#3A2A20" stroke-width="4.5"/></g>',
+    boomerang: '<g transform="scale(1.5625)"><g transform="rotate(-38 32 34) translate(0 2) scale(.96) translate(1.3 1.3)"> <path d="M5 46 C 14 30, 22 18, 32 12 C 42 18, 50 30, 59 46 C 55 53, 48 52, 45 47 C 40 38, 36 31, 32 29 C 28 31, 24 38, 19 47 C 16 52, 9 53, 5 46 Z" fill="#E0B050" stroke="#3A2A20" stroke-width="4.5" stroke-linejoin="round"/> <path d="M27 18 q5 -3 10 0" stroke="#D96A3A" stroke-width="5" fill="none" stroke-linecap="round"/> </g></g>',
+    decoy: '<g transform="scale(1.5625)"><path d="M32 44 V61" stroke="#3A2A20" stroke-width="7.5" stroke-linecap="round"/> <path d="M32 44 V61" stroke="#8A5A3A" stroke-width="3" stroke-linecap="round"/> <path d="M23 36 L8 24 M41 36 L56 24" stroke="#3A2A20" stroke-width="10" stroke-linecap="round"/> <path d="M23 36 L8 24 M41 36 L56 24" stroke="#D9A27A" stroke-width="4" stroke-linecap="round"/> <ellipse cx="32" cy="40" rx="11" ry="9" fill="#D9A27A" stroke="#3A2A20" stroke-width="4.5"/> <circle cx="32" cy="16" r="10" fill="#D9A27A" stroke="#3A2A20" stroke-width="4.5"/> <path d="M23 31 H41" stroke="#D9533A" stroke-width="5" stroke-linecap="round"/></g>',
+  };
+  const COST = [20, 40, 60];
+  const SIZE_JA = ["小", "中", "大"];
+  const SIZE_AT = [0, 0.6, 1.2];       // 押し続けた秒数で 小→中→大
+  const SLOW_MAX = 3.0;                // ゆっくりな時間は最大 3秒
+  const DEAD_ZONE = 40;                // 中心から 40px 動かしたら、その方向の型を選ぶ
+  const R_RING = 215;
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage");
+  const body = document.body;
+  const state = { hearts: 3, clay: 64, owned: new Set(MOLDS.filter(m => !m.hidden).map(m => m.id)),
+                  held: { id: "hammer", size: 1 }, lastMold: 0, heroX: 960, heroY: 700, yaw: 0 };
+
+  // ───────── 画面を窓の大きさに合わせる ─────────
+  let scale = 1;
+  function fit() {
+    const pad = document.getElementById("tools").offsetHeight + 22;   // 上の切り替えボタンの下に置く
+    scale = Math.min(innerWidth / 1920, (innerHeight - pad - 18) / 1080);
+    stage.style.transform = `translateY(${pad / 2}px) scale(${scale})`;
+  }
+  addEventListener("resize", fit); fit();
+  // 窓の座標 → 基準 1920×1080 の座標
+  function toStage(e) {
+    const r = stage.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+  }
+
+  // ───────── HUD ─────────
+  const heartSvg = (full) => `<svg class="heart ${full ? "full" : ""}" viewBox="0 0 74 68"><path d="M37 62 C 8 42, 4 26, 8 16 C 14 2, 32 4, 37 16 C 42 4, 60 2, 66 16 C 70 26, 66 42, 37 62 Z" fill="${full ? "var(--heart)" : "rgba(255,243,226,.55)"}" stroke="#3a2a20" stroke-width="6" stroke-linejoin="round"/>${full ? '<path d="M18 18 q4 -6 10 -4" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>' : ""}</svg>`;
+  function drawHearts(hitIndex = -1) {
+    $("hearts").innerHTML = [0, 1, 2].map(i => heartSvg(i < state.hearts)).join("");
+    $("hearts").classList.toggle("last", state.hearts === 1);
+    if (hitIndex >= 0) $("hearts").children[hitIndex].classList.add("hit");
+  }
+  function drawGauge(cost = 0) {
+    const w = 330 - 12;
+    const keep = cost > 0 ? Math.max(0, state.clay - cost) : state.clay;
+    $("gaugeFill").style.width = (w * keep / 100) + "px";       // 残る分はふつうの塗り
+    $("gaugeNum").textContent = state.clay;
+    $("gauge").classList.toggle("low", state.clay < 20);
+    $("gauge").classList.toggle("full", state.clay >= 100);    // 満タン：光＋キラキラ
+    const c = $("gaugeCost");
+    if (cost > 0) {
+      c.style.display = "block";
+      c.style.left = (6 + w * keep / 100) + "px";
+      c.style.width = (w * Math.min(cost, state.clay) / 100) + "px";
+    } else c.style.display = "none";
+  }
+  function bumpGauge() { const g = $("gauge"); g.classList.remove("bump"); void g.offsetWidth; g.classList.add("bump"); }
+  function drawHeld(pop) {
+    const b = $("heldBadge");
+    if (!state.held) {
+      b.className = "puffy empty"; b.innerHTML = "";
+    } else {
+      b.className = "puffy" + (pop ? " pop" : "");
+      b.innerHTML = `<svg viewBox="0 0 100 100">${ICON[state.held.id]}</svg>`;
+    }
+    for (const box of [$("heldSize"), $("useSize")])
+      [...box.children].forEach((d, i) => d.classList.toggle("on", !!state.held && i === state.held.size));
+    $("useIcon").innerHTML = state.held ? ICON[state.held.id] : "";
+    $("btnUse").classList.toggle("disabled", !state.held);
+    $("useSize").style.display = state.held ? "" : "none";   // 道具がないときは、大きさの印も出さない
+    $("btnKnead").classList.toggle("warn", state.clay < 20);
+  }
+  function showSave(ms = 1800) { const d = $("saveDot"); d.classList.add("on"); clearTimeout(showSave.h); if (ms > 0) showSave.h = setTimeout(() => d.classList.remove("on"), ms); }
+  function toast(text) {
+    const t = $("toast"); t.textContent = text; t.classList.add("on");
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 1600);
+  }
+  function redraw() { drawHearts(); drawGauge(); drawHeld(); }
+  redraw();
+
+  // ───────── 9方向の円形メニュー ─────────
+  const ring = $("ring");
+  MOLDS.forEach((m, i) => {
+    const a = (-90 + i * 40) * Math.PI / 180;
+    const s = document.createElement("div");
+    s.className = "slot puffy"; s.dataset.i = i;
+    s.style.left = (Math.cos(a) * R_RING) + "px"; s.style.top = (Math.sin(a) * R_RING) + "px";
+    s.innerHTML = `<svg viewBox="0 0 100 100">${ICON[m.id]}</svg>`;
+    ring.appendChild(s);
+  });
+  const slots = [...ring.querySelectorAll(".slot")];
+  let knead = null;   // { ox, oy, t0, sel, size, pointerId }
+
+  function openKnead(px, py, pointerId) {
+    if (knead) return;
+    let cx = 960, cy = 540;
+    const mode = $("tRing").value;
+    if (mode === "finger") { cx = px; cy = py; }
+    if (mode === "button" && body.classList.contains("phone")) {
+      const r = $("btnKnead").getBoundingClientRect(), s = stage.getBoundingClientRect();
+      cx = (r.left + r.width / 2 - s.left) / scale; cy = (r.top + r.height / 2 - s.top) / scale;
+    }
+    // 円が画面からはみ出さないように寄せる（スマホは角の丸み・切り欠きの分も内側へ）
+    const mx = body.classList.contains("phone") ? 300 + 90 : 300, my = 300;
+    cx = Math.min(Math.max(cx, mx), 1920 - mx); cy = Math.min(Math.max(cy, my), 1080 - my);
+    ring.style.left = cx + "px"; ring.style.top = cy + "px";
+    knead = { ox: px, oy: py, t0: performance.now(), sel: state.lastMold, size: 0, pointerId, moved: false, want: 0 };
+    ring.classList.add("open"); stage.classList.add("slow");
+    body.classList.add("kneading");
+    tickKnead();
+  }
+  function moveKnead(px, py) {
+    if (!knead) return;
+    const dx = px - knead.ox, dy = py - knead.oy;
+    if (Math.hypot(dx, dy) >= DEAD_ZONE) {
+      knead.moved = true;
+      let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;      // 上が 0°
+      deg = (deg + 360 + 20) % 360;                             // 40°の区切りの、まん中に合わせる
+      const i = Math.floor(deg / 40) % 9;
+      if (state.owned.has(MOLDS[i].id)) knead.sel = i;          // 持っていない型は選べない（今の選択のまま）
+      knead.aim = i;
+    }
+  }
+  function tickKnead() {
+    if (!knead) return;
+    const t = (performance.now() - knead.t0) / 1000;
+    let size = 0;
+    for (let s = 2; s >= 0; s--) if (t >= SIZE_AT[s]) { size = s; break; }
+    const want = size;
+    while (size > 0 && state.clay < COST[size]) size--;          // 粘土が足りない段には進まない
+    if (want > knead.want) { knead.want = want; if (size < want) bumpGauge(); }   // 届かない段に来たら、ゲージが揺れる
+    if (size === 2 && knead.size !== 2) { const c = $("ringCenter"); c.classList.remove("maxed"); void c.offsetWidth; c.classList.add("maxed"); }
+    knead.size = size;
+    const m = MOLDS[knead.sel];
+    slots.forEach((s, i) => {
+      s.classList.toggle("sel", i === knead.sel);
+      s.classList.toggle("locked", !state.owned.has(MOLDS[i].id));
+      s.classList.toggle("short", i === knead.aim && !state.owned.has(MOLDS[i].id));
+    });
+    $("ringName").textContent = m.name;
+    [...$("ringSize").children].forEach((b, i) => { b.className = `dot s${i}` + (i === size ? " on" : "") + (state.clay < COST[i] ? " no" : ""); });
+    const enough = state.clay >= COST[0];
+    $("ringCost").textContent = enough ? `粘土 ${COST[size]}` : "粘土が足りない";
+    $("ringCost").style.color = enough ? "" : "var(--warn)";
+    $("ringTimerArc").setAttribute("stroke-dashoffset", 804 * Math.min(1, t / SLOW_MAX));
+    drawGauge(enough ? COST[size] : 0);
+    if (t >= SLOW_MAX && !new URLSearchParams(location.search).get("demo")) { closeKnead(true); return; }
+    requestAnimationFrame(tickKnead);
+  }
+  function closeKnead(make) {
+    if (!knead) return;
+    const k = knead; knead = null;
+    ring.classList.remove("open"); stage.classList.remove("slow");
+    body.classList.remove("kneading");
+    if (make && !k.moved) { toast("やめた（粘土はそのまま）"); drawGauge(); return; }   // まん中（40px より内側）で離した：やめる
+    if (make) {
+      if (state.clay < COST[0]) { toast("粘土が足りない"); drawGauge(); return; }
+      state.clay -= COST[k.size];
+      state.held = { id: MOLDS[k.sel].id, size: k.size };
+      state.lastMold = k.sel;
+      toast(`${MOLDS[k.sel].name}（${SIZE_JA[k.size]}）ができた`);
+      drawGauge(); drawHeld(true);
+    } else drawGauge();
+  }
+
+  // ───────── PC：右クリックを押したまま動かす → こねる。左クリック → 使う。Space → ジャンプ ─────────
+  stage.addEventListener("contextmenu", e => e.preventDefault());
+  // 指がボタンの外へ出ても、押した所の役割のまま追いかける
+  function capture(e) { try { stage.setPointerCapture(e.pointerId); } catch (_) { } }
+  let mouseLook = null;
+  stage.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse") return;
+    if (body.classList.contains("phone")) return;           // スマホ表示ではマウスも「指」として扱う（下で）
+    const p = toStage(e);
+    if (e.target.closest("#menuBtn")) return;
+    if (e.button === 2) { capture(e); openKnead(p.x, p.y, e.pointerId); }
+    if (e.button === 0 && !knead) useTool();
+  });
+  stage.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" || body.classList.contains("phone")) return;
+    const p = toStage(e);
+    if (knead) moveKnead(p.x, p.y);
+  });
+  stage.addEventListener("pointerup", e => {
+    if (e.pointerType !== "mouse" || body.classList.contains("phone")) return;
+    if (e.button === 2) closeKnead(true);
+  });
+  addEventListener("keydown", e => {
+    if (e.code === "Space") { jump(); e.preventDefault(); }
+    if (e.code === "Escape") togglePause();
+  });
+
+  // ───────── スマホ：左半分＝スティック、右半分＝視点、ボタンは押した所から始まった指だけ ─────────
+  const touches = new Map();   // pointerId → { kind, ... }
+  function phonePointer(e) { return body.classList.contains("phone") && (e.pointerType !== "mouse" || true); }
+  stage.addEventListener("pointerdown", e => {
+    if (!body.classList.contains("phone")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const p = toStage(e);
+    capture(e);
+    const btn = e.target.closest(".tbtn, #menuBtn");
+    if (btn && knead && btn.id !== "btnKnead") return;   // こねている間は、ほかのボタンは押せない（誤爆を防ぐ）
+    if (btn) {
+      btn.classList.add("pressed");
+      if (btn.id === "btnKnead") { touches.set(e.pointerId, { kind: "knead", btn }); openKnead(p.x, p.y, e.pointerId); }
+      else {
+        touches.set(e.pointerId, { kind: "button", btn });
+        if (btn.id === "btnUse") useTool();
+        if (btn.id === "btnJump") jump();
+        if (btn.id === "btnScoop") { state.clay = Math.min(100, state.clay + 20); drawGauge(); drawHeld(); toast("すくった（+20）"); }
+        if (btn.id === "menuBtn") togglePause();
+      }
+      return;
+    }
+    if (p.x < 960) {
+      const st = $("stick"); st.style.display = "block";
+      st.style.left = (p.x - 115) + "px"; st.style.top = (p.y - 115) + "px"; st.firstElementChild.style.transform = "";
+      touches.set(e.pointerId, { kind: "stick", ox: p.x, oy: p.y });
+    } else {
+      const lt = $("lookTrail"); lt.style.display = "block"; lt.style.left = p.x + "px"; lt.style.top = p.y + "px";
+      touches.set(e.pointerId, { kind: "look", lx: p.x });
+    }
+  });
+  stage.addEventListener("pointermove", e => {
+    const t = touches.get(e.pointerId); if (!t) return;
+    const p = toStage(e);
+    if (t.kind === "knead") moveKnead(p.x, p.y);
+    if (t.kind === "stick") {
+      let dx = p.x - t.ox, dy = p.y - t.oy; const d = Math.hypot(dx, dy), max = 70;
+      if (d > max) { dx *= max / d; dy *= max / d; }
+      $("stick").firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`;
+      t.vx = dx / max; t.vy = dy / max;
+      if (d > 20) body.classList.add("walked");   // 一度歩いたら、スティックの印は消す
+    }
+    if (t.kind === "look") {
+      state.yaw += (p.x - t.lx) * 0.3; t.lx = p.x;
+      const lt = $("lookTrail"); lt.style.left = p.x + "px"; lt.style.top = p.y + "px";
+    }
+    // 押したボタンから指がはずれても、ほかのボタンは押さない（始まった所で役割が決まる）
+  });
+  function endTouch(e) {
+    const t = touches.get(e.pointerId); if (!t) return;
+    touches.delete(e.pointerId);
+    if (t.btn) t.btn.classList.remove("pressed");
+    if (t.kind === "knead") closeKnead(true);
+    if (t.kind === "stick") $("stick").style.display = "none";
+    if (t.kind === "look") $("lookTrail").style.display = "none";
+  }
+  stage.addEventListener("pointerup", endTouch);
+  stage.addEventListener("pointercancel", endTouch);
+
+  // PC 表示のときのメニューボタン
+  $("menuBtn").addEventListener("click", () => { if (!body.classList.contains("phone")) togglePause(); });
+  $("pauseClose").addEventListener("pointerup", e => { e.stopPropagation(); togglePause(); });
+  // メニューのボタン：押している間は沈んで暗く、離すと戻る。上下の矢印キーで選択中（黄色）を動かす
+  document.querySelectorAll("#pause .item").forEach(it => {
+    it.addEventListener("pointerdown", e => { e.stopPropagation(); it.classList.add("pressed"); });
+    it.addEventListener("pointerup", () => it.classList.remove("pressed"));
+    it.addEventListener("pointerleave", () => it.classList.remove("pressed"));
+  });
+  addEventListener("keydown", e => {
+    if (!$("pause").classList.contains("on") || !["ArrowUp", "ArrowDown"].includes(e.code)) return;
+    const items = [...document.querySelectorAll("#pause .item")];
+    let i = items.findIndex(x => x.classList.contains("sel"));
+    items[i].classList.remove("sel");
+    i = (i + (e.code === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+    items[i].classList.add("sel");
+  });
+
+  // ───────── 動き（見た目だけ） ─────────
+  const keys = new Set();
+  addEventListener("keydown", e => keys.add(e.code)); addEventListener("keyup", e => keys.delete(e.code));
+  let jumpT = -1, last = performance.now();
+  function jump() { if (jumpT < 0) jumpT = 0; }
+  function useTool() {
+    if (!state.held) { toast("道具を持っていない（こねて作る）"); return; }
+    const h = $("hero"); h.animate([{ transform: h.style.transform + " rotate(0deg)" }, { transform: h.style.transform + " rotate(14deg)" }, { transform: h.style.transform }], { duration: 260 });
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const slow = knead ? 0.3 : 1;
+    let mx = 0, my = 0;
+    if (keys.has("KeyA")) mx -= 1; if (keys.has("KeyD")) mx += 1; if (keys.has("KeyW")) my -= 1; if (keys.has("KeyS")) my += 1;
+    for (const t of touches.values()) if (t.kind === "stick" && t.vx !== undefined) { mx += t.vx; my += t.vy; }
+    state.heroX = Math.min(1700, Math.max(220, state.heroX + mx * 420 * dt * slow));
+    state.heroY = Math.min(930, Math.max(620, state.heroY + my * 260 * dt * slow));
+    let jy = 0;
+    if (jumpT >= 0) { jumpT += dt * slow; jy = Math.sin(Math.min(1, jumpT / 0.6) * Math.PI) * 120; if (jumpT >= 0.6) jumpT = -1; }
+    const sc = 0.75 + (state.heroY - 620) / 310 * 0.4;
+    $("hero").style.transform = `translate(${state.heroX - 960}px, ${state.heroY - 700 - jy}px) scale(${sc})`;
+    $("debug").textContent = `視点の向き ${Math.round(state.yaw)}°　指の数 ${touches.size}　縮小 ${scale.toFixed(2)}`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function togglePause() { if (knead) closeKnead(false); $("pause").classList.toggle("on"); }
+
+  // ───────── 確かめ用の切り替え ─────────
+  function pair(a, b, onA, onB) {
+    $(a).onclick = () => { $(a).classList.add("on"); $(b).classList.remove("on"); onA(); };
+    $(b).onclick = () => { $(b).classList.add("on"); $(a).classList.remove("on"); onB(); };
+  }
+  pair("tPc", "tPhone", () => { body.classList.remove("phone"); }, () => { body.classList.add("phone"); });
+  pair("tGrey", "tColor", () => body.classList.add("grey"), () => body.classList.remove("grey"));
+  const toggle = (id, cls) => $(id).onclick = () => { body.classList.toggle(cls); $(id).classList.toggle("on", body.classList.contains(cls)); };
+  toggle("t70", "show70"); toggle("tScoop", "scoop"); toggle("tGhost", "ghost");
+  $("tSave").onclick = () => showSave();
+  $("tAll").onclick = () => { MOLDS.forEach(m => state.owned.add(m.id)); $("tAll").classList.add("on"); toast("型を9つ全部持った"); showSave(); };
+  $("tClay").onclick = () => { state.clay = Math.min(100, state.clay + 20); drawGauge(); drawHeld(); };
+  $("tHurt").onclick = () => {
+    if (state.hearts > 0) { state.hearts--; drawHearts(state.hearts); } else { state.hearts = 3; drawHearts(); }
+  };
+  // タッチできる画面なら、はじめからスマホ表示
+  if (matchMedia("(pointer: coarse)").matches) $("tPhone").click();
+  // 画面写真用：?phone=1&color=1&frame=1&near=1&ring=button&demo=knead|kneadL|toast|pause
+  const q = new URLSearchParams(location.search);
+  if (q.get("phone") === "1") $("tPhone").click();
+  if (q.get("color") === "1") $("tColor").click();
+  if (q.get("frame") === "1") $("t70").click();
+  if (q.get("save") === "1") showSave(0);
+  if (q.get("clay")) { state.clay = +q.get("clay"); drawGauge(); drawHeld(); }
+  if (q.get("empty") === "1") { state.held = null; drawHeld(); }
+  if (q.get("ring")) $("tRing").value = q.get("ring");
+  const demo = q.get("demo");
+  if (demo === "knead" || demo === "kneadL") {
+    state.lastMold = 2;
+    const r = $("btnKnead").getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const onPhone = body.classList.contains("phone");
+    const ox = onPhone ? (r.left + r.width / 2 - st.left) / scale : 960, oy = onPhone ? (r.top + r.height / 2 - st.top) / scale : 540;
+    openKnead(ox, oy, 99);
+    moveKnead(ox + 70, oy - 10);
+    knead.t0 = performance.now() - (demo === "kneadL" ? 1300 : 700);
+    knead.want = demo === "kneadL" ? 1 : 0;
+  }
+  if (demo === "toast") toast("はしご（中）ができた");
+  if (demo === "pause") togglePause();
+})();
+</script>
+</body>
+</html>

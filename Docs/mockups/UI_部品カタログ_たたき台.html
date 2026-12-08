@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ねんど職人 UI部品カタログ たたき台 v2（A 粘土プレート風・UIレビュー反映）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  /* 見た目の統一ルール：A 粘土プレート風（UI_SPEC.md） */
+  :root {
+    --plate: #FFF3E2; --clay: #D9A27A; --clay-deep: #B97A50; --ink: #3A2A20; --heart: #EE6A73;
+    --missing: #A9A39C; --missing-plate: #D9D1C6; --missing-line: #9E8C7A; --q: #6E5E52; --warn: #E5482B; --select: #FFD36A;
+    --shadow: inset 0 5px 0 rgba(255,255,255,.7), inset 0 -6px 0 rgba(58,42,32,.12), 0 6px 0 rgba(58,42,32,.55), 0 10px 22px rgba(0,0,0,.30);
+    --pressed: inset 0 5px 0 rgba(255,255,255,.5), inset 0 -6px 0 rgba(58,42,32,.12), 0 1px 0 rgba(58,42,32,.55), 0 4px 10px rgba(0,0,0,.25);
+    --wob: 51% 49% 47% 53% / 52% 47% 53% 48%;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #2a2522; color: #f3e9dc; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; }
+  header, section { padding: 16px 24px; }
+  section { border-top: 1px solid #4a423c; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  h2 small { font-size: 12px; font-weight: 500; color: #cbbfb2; margin-left: 8px; }
+  p.lead { font-size: 13px; color: #d4c8ba; line-height: 1.65; margin: 0 0 8px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  nav a { font-size: 12px; font-weight: 800; color: #3a2a20; background: #f1e6d8; border-radius: 999px; padding: 3px 10px; text-decoration: none; }
+  .bgs { display: flex; gap: 10px; flex-wrap: wrap; }
+  .bg { position: relative; border-radius: 12px; padding: 14px 16px 18px; flex: 1 1 360px; min-width: 300px; }
+  .bg > .cap { position: absolute; left: 8px; top: 5px; font-size: 11px; background: rgba(0,0,0,.55); padding: 1px 7px; border-radius: 6px; color: #fff; z-index: 3; }
+  .grey { background: linear-gradient(#d0d0d0, #8c8c8c); }
+  .color { background: linear-gradient(#9fd0f5 0 48%, #6fae4a 48%); }
+  .dark { background: linear-gradient(#5a5a5a, #2c2c2c); }
+  .blur { background: linear-gradient(135deg, #8d7b6c, #5d6a58 60%, #6a7f9a); }
+  /* 部品は基準 1920×1080 の大きさで作り、画面では半分で見せる */
+  .z { zoom: .5; display: flex; flex-wrap: wrap; gap: 36px 44px; align-items: flex-end; padding-top: 34px; }
+  .item { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .item > .lab { font-size: 22px; color: #fff; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,.8); white-space: nowrap; }
+
+  /* ───── 共通の板 ───── */
+  .plate { background: var(--plate); border: 6px solid var(--ink); box-shadow: var(--shadow); color: var(--ink); font-weight: 800; }
+  .round { border-radius: var(--wob); display: flex; align-items: center; justify-content: center; position: relative; }
+  .pill { border-radius: 999px 980px 999px 960px; }
+  .bar { border-radius: 52px 56px 50px 58px / 50px 54px 52px 50px; }   /* 横長の板：高さの 50% を角ごとに少しずらす（px で指定） */
+  .card { border-radius: 46px 52px 44px 50px / 48px 44px 50px 46px; }
+  .pressed { transform: translateY(5px); box-shadow: var(--pressed) !important; filter: brightness(.9); }
+  .off { opacity: .45; }
+  .empty { border-style: dashed !important; box-shadow: none !important; background: rgba(255,243,226,.45) !important; }
+  .warnline { border-color: var(--warn) !important; box-shadow: 0 0 0 6px rgba(229,72,43,.35), var(--shadow) !important; }
+  .shake { animation: shake .5s infinite; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px) rotate(-1deg); } 40% { transform: translateX(5px) rotate(1deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+  .num { color: #fff; font-weight: 800; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; text-shadow: 0 5px 0 rgba(58,42,32,.55); line-height: 1; }
+  .inkNum { color: var(--ink); font-weight: 800; line-height: 1; }
+  .badgeMark { position: absolute; right: -10px; top: -10px; width: 52px; height: 52px; border-radius: 50%; background: var(--warn); border: 5px solid var(--ink); color: #fff; font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 4px 0 rgba(58,42,32,.55); }
+
+  /* ハート・ゲージ */
+  .hearts { display: flex; gap: 4px; }
+  .heart { width: 66px; height: 60px; filter: drop-shadow(0 5px 0 rgba(58,42,32,.55)); }
+  .gaugeRow { display: flex; align-items: center; gap: 10px; position: relative; }
+  .blob { width: 54px; height: 48px; flex: none; filter: drop-shadow(0 4px 0 rgba(58,42,32,.5)); }
+  .gauge { position: relative; width: 330px; height: 50px; padding: 6px; border-radius: 26px 30px 27px 31px / 25px 26px 24px 25px; display: flex; align-items: center; }
+  .gauge .fill { height: 100%; border-radius: 999px; background: linear-gradient(#E7B78F, var(--clay) 55%, var(--clay-deep)); box-shadow: inset 0 4px 0 rgba(255,255,255,.4); }
+  /* こねる中の予告：残る分はふつうの塗り。減る分だけを、高コントラストの斜線＋境目の縦線で */
+  .gauge .cost { position: absolute; top: 6px; bottom: 6px; border-radius: 0 999px 999px 0; background: repeating-linear-gradient(45deg, #E5482B 0 9px, #FFF3E2 9px 16px); border-left: 5px solid var(--ink); }
+  .gauge .plus { position: absolute; top: 6px; bottom: 6px; border-radius: 999px; background: #F6D2A8; box-shadow: 0 0 12px #fff; }
+  .gaugeRow .num { font-size: 42px; }
+  .floatNum { font-size: 34px; color: #FFE7A8; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; font-weight: 800; transform: translateY(-34px) rotate(-6deg); }
+  .full .gauge { box-shadow: 0 0 0 6px rgba(255,211,106,.6), 0 0 22px rgba(255,211,106,.9), var(--shadow); }
+  .spark { position: absolute; width: 30px; height: 30px; }
+
+  /* 型の丸・大きさの印（1.3倍、未選択は薄い灰色） */
+  .badge { width: 140px; height: 140px; }
+  .badge svg { width: 92px; height: 92px; }
+  .sizes { display: flex; gap: 10px; align-items: flex-end; }
+  .dot { border-radius: 50%; border: 5px solid var(--ink); background: var(--missing-plate); box-shadow: 0 3px 0 rgba(58,42,32,.45); }
+  .dot.s0 { width: 29px; height: 29px; } .dot.s1 { width: 42px; height: 42px; } .dot.s2 { width: 57px; height: 57px; }
+  .dot.on { background: var(--clay); box-shadow: 0 0 0 5px #fff, 0 3px 0 5px rgba(58,42,32,.45); transform: scale(1.1); }
+  .dot.no { position: relative; opacity: .5; }
+  .dot.no::after { content: "×"; position: absolute; inset: -6px; display: flex; align-items: center; justify-content: center; color: var(--warn); font-size: 40px; font-weight: 800; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  .heldRow { display: flex; align-items: flex-end; gap: 12px; }
+  .crack { position: absolute; inset: 0; }
+
+  /* ボタン（スマホ） */
+  .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; position: relative; }
+  .btn svg { width: 54%; height: 54%; }
+  .btn.use { width: 220px; height: 220px; background: #FFE2A8; }
+  .btn.mid { width: 160px; height: 160px; }
+  .btn.menu { width: 104px; height: 104px; }
+  .btn small { font-size: 28px; margin-top: -4px; }
+  .gray svg { filter: grayscale(1) opacity(.55); }
+  .stickHint { width: 170px; height: 170px; border-radius: 50%; border: 5px dashed rgba(255,255,255,.75); }
+  .stickBase { width: 230px; height: 230px; border-radius: 50%; border: 6px solid rgba(58,42,32,.7); background: rgba(255,243,226,.35); position: relative; }
+  .stickBase i { position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px; border-radius: 50%; background: var(--plate); border: 6px solid var(--ink); box-shadow: var(--shadow); }
+
+  /* 知らせ */
+  .toast { display: flex; align-items: center; gap: 16px; padding: 14px 34px 14px 18px; font-size: 34px; }
+  .toast .ico svg { width: 64px; height: 64px; }
+  .toast.big { padding: 18px 44px 18px 22px; font-size: 40px; }
+  .toast.big .ico svg { width: 96px; height: 96px; }
+  .key { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; height: 58px; padding: 0 12px; border: 5px solid var(--ink); border-radius: 14px 16px 13px 15px; background: #fff; font-size: 26px; box-shadow: 0 5px 0 rgba(58,42,32,.55); margin: 0 4px; }
+  .miniBtn { width: 76px; height: 76px; border-width: 5px; }
+  .miniBtn svg { width: 46px; height: 46px; }
+  .saveDot { width: 84px; height: 84px; border-width: 5px; }
+  .saveDot svg { width: 60px; height: 60px; }
+
+  /* 吹き出し・狙いの印・地面のガイド */
+  .bubble { position: relative; max-width: 620px; padding: 22px 30px; font-size: 30px; line-height: 1.5; border-radius: 44px 50px 46px 40px / 42px 46px 40px 48px; }
+  .bubble .name { position: absolute; left: 22px; top: -30px; font-size: 28px; padding: 2px 18px; border-radius: 999px; background: var(--clay-deep); color: #fff; border: 5px solid var(--ink); }
+  .bubble .tail { position: absolute; left: 70px; bottom: -32px; width: 44px; height: 40px; }
+  .bubble .more { position: absolute; right: 20px; bottom: 8px; width: 30px; height: 22px; }
+  .aim svg { width: 92px; height: 82px; filter: drop-shadow(0 5px 0 rgba(58,42,32,.55)); }
+  .guide { width: 300px; height: 110px; position: relative; }
+
+  /* メニュー・設定・タイトル・確認 */
+  .menuBtn { width: 520px; height: 108px; font-size: 44px; gap: 18px; display: flex; align-items: center; justify-content: center; }
+  .menuBtn svg { width: 66px; height: 66px; }
+  .menuBtn.sel { background: var(--select); }
+  .menuBtn.small { width: 300px; height: 90px; font-size: 36px; background: #F1E6D8; border-radius: 44px 48px 42px 47px / 45px 43px 46px 44px; }
+  .menuBtn.small svg { width: 48px; height: 48px; }
+  .titleBtn { width: 600px; height: 124px; font-size: 50px; display: flex; align-items: center; justify-content: center; gap: 14px; border-radius: 60px 64px 58px 66px / 62px 60px 64px 58px; }
+  .titleBtn.main { background: var(--select); }
+  .rec { font-size: 32px; display: flex; gap: 14px; align-items: center; padding: 6px 22px; border-radius: 999px; background: var(--plate); border: 5px solid var(--ink); color: var(--ink); font-weight: 800; box-shadow: 0 5px 0 rgba(58,42,32,.5); }
+  .dialog { width: 800px; padding: 34px 40px 36px; text-align: center; font-size: 36px; line-height: 1.5; }
+  .dialog .row { display: flex; gap: 30px; justify-content: center; margin-top: 26px; }
+  .dialog .yes { background: var(--warn); color: #fff; }
+  .dialog .focus { background: var(--select); box-shadow: 0 0 0 6px #fff, 0 0 0 12px var(--ink), var(--shadow); }
+  .warnText { display: inline-flex; align-items: center; gap: 10px; font-size: 32px; color: #C23A20; }
+  .small40 { width: 260px; height: 96px; font-size: 38px; display: flex; align-items: center; justify-content: center; border-radius: 48px 50px 46px 52px / 47px 49px 48px 46px; }
+  .board { padding: 30px 40px; display: flex; flex-direction: column; gap: 26px; width: 1080px; }
+  .setRow { display: flex; align-items: center; gap: 22px; font-size: 34px; }
+  .setRow .label { width: 200px; }
+  .seg { display: flex; padding: 8px; gap: 8px; border-radius: 999px; background: #F1E6D8; border: 5px solid var(--ink); }
+  .seg span { padding: 8px 30px; font-size: 32px; border-radius: 999px; border: 5px solid transparent; color: var(--q); }
+  .seg span.on { background: var(--select); border-color: var(--ink); box-shadow: 0 4px 0 rgba(58,42,32,.5); color: var(--ink); }
+  .track { position: relative; width: 460px; height: 34px; border-radius: 20px 22px 19px 21px; padding: 5px; border: 5px solid var(--ink); background: var(--plate); }
+  .track .fill { height: 100%; border-radius: 999px; background: linear-gradient(#E7B78F, var(--clay) 55%, var(--clay-deep)); }
+  .knob { position: absolute; top: 50%; width: 70px; height: 62px; margin: -31px 0 0 -35px; border-radius: 52% 48% 55% 45% / 50% 55% 45% 50%; background: var(--clay); border: 6px solid var(--ink); box-shadow: inset 0 5px 0 rgba(255,255,255,.4), 0 5px 0 rgba(58,42,32,.55); }
+  .credits { position: relative; width: 980px; height: 190px; padding: 20px 64px 20px 30px; font-size: 28px; line-height: 1.7; font-weight: 500; overflow: hidden; border-radius: 30px 34px 28px 32px / 32px 30px 34px 28px; border: 5px solid var(--ink); background: var(--plate); color: var(--ink); }
+  .credits b { font-weight: 800; }
+  .credits::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(rgba(255,243,226,0), var(--plate)); }
+  .credits .sb { position: absolute; right: 18px; top: 20px; width: 18px; height: 60px; border-radius: 999px; background: var(--clay); border: 4px solid var(--ink); }
+  .credits .st { position: absolute; right: 22px; top: 20px; bottom: 20px; width: 10px; border-radius: 999px; background: #E8DCCB; }
+
+  /* 地図 */
+  .mapIco svg { width: 80px; height: 80px; }
+  .mapIco.s48 svg { width: 48px; height: 48px; }
+  .fogBox { position: relative; width: 140px; height: 110px; }
+  .fogBox .under { position: absolute; left: 40px; top: 20px; opacity: .35; }
+  .fogBox .over { position: absolute; left: 0; top: 0; }
+
+  /* 記録 */
+  .pie { width: 220px; height: 220px; border-radius: var(--wob); position: relative; }
+  .pie .pv { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 58px; }
+  .moldGrid { display: grid; grid-template-columns: repeat(5, 104px); gap: 14px; padding: 22px 26px; justify-content: center; }
+  .moldGrid .m { width: 104px; height: 104px; border-width: 5px; }
+  .moldGrid .m svg { width: 70px; height: 70px; }
+  .moldGrid .m.q { background: var(--missing-plate); border-style: dashed; border-color: var(--missing-line); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), 0 2px 0 rgba(58,42,32,.25); }
+  .moldGrid .m.q span { font-size: 56px; color: var(--q); text-shadow: 0 2px 0 rgba(255,255,255,.55); }
+  .statRow { display: flex; align-items: center; gap: 20px; padding: 12px 30px 12px 16px; font-size: 38px; }
+  .statRow svg { width: 72px; height: 72px; }
+  .statRow b { margin-left: auto; font-size: 46px; }
+
+  /* 横にしてね・復活・エンディング */
+  .rotate { width: 520px; padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 40px; }
+  .rotate svg { width: 220px; height: 180px; }
+  .splat { width: 520px; height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 30px; background: radial-gradient(rgba(30,24,20,.2), rgba(30,24,20,.85)); }
+  .splat svg { width: 200px; height: 120px; }
+  .endCard { width: 980px; padding: 30px 40px; }
+  .endCard h3 { margin: 0 0 14px; font-size: 52px; text-align: center; }
+  .endStats { display: grid; grid-template-columns: auto auto; gap: 8px 26px; font-size: 32px; align-items: center; }
+  .endStats div { display: flex; align-items: center; gap: 12px; }
+  .endStats svg { width: 52px; height: 52px; }
+
+  /* 円形メニュー（こねる中）の状態 */
+  .miniRing { position: relative; width: 360px; height: 360px; }
+  .miniRing .slot { position: absolute; width: 96px; height: 96px; margin: -48px; border-width: 5px; }
+  .miniRing .slot svg { width: 62px; height: 62px; }
+  .miniRing .slot.sel { background: var(--select); transform: scale(1.18); z-index: 2; }
+  .miniRing .center { position: absolute; left: 180px; top: 180px; width: 150px; height: 150px; margin: -75px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; border-width: 5px; }
+  .miniRing .center .sizes { gap: 6px; margin-top: 6px; }
+  .miniRing .center .dot { border-width: 4px; }
+  .miniRing .center .dot.s0 { width: 18px; height: 18px; } .miniRing .center .dot.s1 { width: 26px; height: 26px; } .miniRing .center .dot.s2 { width: 34px; height: 34px; }
+  .miniRing .center .dot.no::after { font-size: 30px; }
+  .miniRing .dead { position: absolute; left: 180px; top: 180px; width: 80px; height: 80px; margin: -40px; border-radius: 50%; border: 5px dashed rgba(255,255,255,.85); }
+  .poof { position: absolute; left: 180px; top: 180px; transform: translate(-50%, -50%); font-size: 40px; white-space: nowrap; }
+
+  pre { background: #1d1a18; color: #e8dccd; padding: 10px 12px; border-radius: 8px; font-size: 11px; overflow-x: auto; margin: 4px 0 12px; white-space: pre-wrap; word-break: break-all; }
+  .codehead { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .codehead button { font: inherit; font-size: 12px; font-weight: 800; background: #f1e6d8; color: #3a2a20; border: 2px solid #6b5a4c; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  .silStrip { display: flex; gap: 16px; flex-wrap: wrap; background: #fff; border-radius: 10px; padding: 12px 14px; align-items: center; }
+  .silStrip svg *:not([fill="none"]) { fill: #111 !important; }
+  .silStrip svg * { stroke: #111 !important; }
+  .silStrip svg .hl { display: none; }
+  .silStrip svg .cut { fill: #fff !important; stroke: #fff !important; }
+  .silStrip .lab { width: 100%; font-size: 11px; color: #555; }
+  .named { display: grid; grid-template-columns: repeat(9, 1fr); gap: 10px; margin-bottom: 10px; }
+  .named div { background: #F1E6D8; border-radius: 12px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #3A2A20; font-size: 12px; font-weight: 800; text-align: center; }
+  ul.q { margin: 6px 0 0 18px; padding: 0; font-size: 13px; color: #d4c8ba; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UI部品カタログ たたき台 v2（A 粘土プレート風・UIレビュー反映）</h1>
+  <p class="lead">決まった見た目の統一ルールと、UIレビューで決めたこと（`UI_SPEC.md`）に合わせて直した版です。ゲームの上に出る部品は「灰色の世界／色が戻った世界／暗い所」で、メニューの中の部品は「止まったゲームの上（ぼかし）」で見比べます。部品は 1920×1080 の大きさで作り、ここでは半分で表示しています。</p>
+  <nav>
+    <a href="#s1">① HUD</a><a href="#s2">② スマホのボタン</a><a href="#s3">③ 出てすぐ消える表示</a><a href="#s4">④ 世界に出す物</a>
+    <a href="#s5">⑤ メニュー</a><a href="#s6">⑥ 地図</a><a href="#s7">⑦ 記録</a><a href="#s8">⑧ 設定</a><a href="#s9">⑨ タイトル・確認</a>
+    <a href="#s10">⑩ 横にしてね・復活・エンディング</a><a href="#s11">⑪ アイコン</a><a href="#s12">⑫ こねる中の状態</a><a href="#s13">⑬ 決まったこと・メモ</a>
+  </nav>
+</header>
+
+<section id="s1"><h2>① HUD（常に出す3つ）の状態<small>ハート・粘土ゲージ・持っている型・メニュー</small></h2><div class="bgs" data-bgs="grey,color,dark" data-tpl="hud"></div></section>
+<section id="s2"><h2>② スマホのボタン<small>使う・こねる・ジャンプ・スティック（すくうは自動なのでボタンなし）</small></h2><div class="bgs" data-bgs="grey,color" data-tpl="buttons"></div></section>
+<section id="s3"><h2>③ 出てすぐ消える表示<small>次の目的・操作の説明・手に入れた知らせ・色の割合・自動保存（右上、メニューの左横）</small></h2><div class="bgs" data-bgs="grey,color" data-tpl="toasts"></div></section>
+<section id="s4"><h2>④ ゲームの世界に出す物<small>村人の吹き出し（自動で送る）・狙いの印・すくえる地面のガイド</small></h2><div class="bgs" data-bgs="grey,color,dark" data-tpl="world"></div></section>
+<section id="s5"><h2>⑤ メニュー（一時停止）<small>地図・記録・設定・タイトルへ・閉じる（通常／選択中／押下）</small></h2><div class="bgs" data-bgs="blur" data-tpl="pause"></div></section>
+<section id="s6"><h2>⑥ 地図の記号<small>今いる場所・色の泉・粘土の泉・まだ行っていない地方（霧＋泉の位置だけうっすら）</small></h2><div class="bgs" data-bgs="blur" data-tpl="map"></div></section>
+<section id="s7"><h2>⑦ 記録<small>色の割合・見つけた型（5＋4の2段）・倒した敵・作った道具・色のしずく</small></h2><div class="bgs" data-bgs="blur" data-tpl="records"></div></section>
+<section id="s8"><h2>⑧ 設定<small>1枚の粘土の板に乗せる。BGM（音符）と効果音（スピーカー）を分ける</small></h2><div class="bgs" data-bgs="blur" data-tpl="settings"></div></section>
+<section id="s9"><h2>⑨ タイトルのボタンと確認の窓<small>続きから（黄色）・はじめから・設定・確認（はじめは「やめる」を選んでおく）</small></h2><div class="bgs" data-bgs="color" data-tpl="title"></div></section>
+<section id="s10"><h2>⑩ 横にしてね・やられた → 復活・エンディング</h2><div class="bgs" data-bgs="blur" data-tpl="others"></div></section>
+
+<section id="s11">
+  <h2>⑪ アイコン（色つき・名前つき／形だけ 64px・32px）とコード</h2>
+  <p class="lead">viewBox 0 0 64 64、縁取り 4.5、パレットの色、つやは class="hl"。中の抜き（歯車など）は形だけにしても残る作り。</p>
+  <div class="named" id="named"></div>
+  <div class="silStrip" id="sil64"><span class="lab">形だけ・64px</span></div>
+  <div class="silStrip" id="sil32" style="margin-top:8px"><span class="lab">形だけ・32px</span></div>
+  <div id="codes" style="margin-top:12px"></div>
+</section>
+
+<section id="s12"><h2>⑫ こねる中の状態（追加）<small>粘土が足りず中・大に届かない／まん中で離した（やめた）／粘土が満タン</small></h2><div class="bgs" data-bgs="grey,color" data-tpl="knead"></div></section>
+
+<section id="s13">
+  <h2>⑬ 決まったこと（UIレビュー）・あとで作るもの</h2>
+  <ul class="q">
+    <li>残り回数は数字を出さず、少ないときだけ太いひび。道具がないときの使うは薄く＋破線の枠。</li>
+    <li>スティックの点線の輪は、始めてから一度歩くまでだけ。自動保存の印は右上（メニューの左横）、クリーム色の丸い下地。</li>
+    <li>吹き出しは自動で送る。確認の窓は「はじめから」だけ（はじめは「やめる」を選んでおく）。</li>
+    <li>まだ行っていない地方は霧で隠し、色の泉の位置だけうっすら。すくうは自動（地面の黄色い点線）。</li>
+    <li>スマホの円形メニューは画面の中央、向きは最初に押した所から、開いている間はほかのボタンを完全に隠す。</li>
+    <li>未所持の型：隠れた型は「？」だけ、ふつうの型は「影＋？」。「？」はこげ茶灰のべた塗り。</li>
+    <li>あとで別のタスク：WebGL の読み込み画面、操作の説明を見返す画面、地図の全体の配置と凡例、英語で文字があふれないかの確かめ。</li>
+  </ul>
+</section>
+
+<script>
+const INK_ = "#3A2A20";
+  const MOLDS = [
+    { id: "ball", name: "ボール", note: "丸いかたまり。9つの中で、ただ1つの円（少しゆがみ、指の跡のくぼみ）", svg: `
+      <path d="M32 15.5 C 43 15, 51 23, 50.5 33.5 C 50 44, 42.5 51.5, 31.5 51 C 21 50.5, 13.5 43, 14 32.5 C 14.5 22, 22 16, 32 15.5 Z" fill="#D9824F" stroke="${INK_}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M36.5 36.5 c 2.5 -1.5, 6 -0.5, 6.5 2.5 c 0.5 3, -2.5 5, -5 4 c -2.5 -1, -3.5 -4.5, -1.5 -6.5 Z" fill="#B8653A"/>
+      <path class="hl" d="M22.5 28 q3 -6 10 -6.5" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/>` },
+    { id: "hammer", name: "ハンマー", note: "T の字。上に横長の大きな頭、下に細い柄", svg: `
+      <rect x="27.5" y="24" width="9" height="34" rx="4.5" fill="#8A5A3A" stroke="${INK_}" stroke-width="4.5"/>
+      <rect x="8" y="7" width="48" height="21" rx="10" fill="#C98A5A" stroke="${INK_}" stroke-width="4.5"/>
+      <path class="hl" d="M15 14 h10" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".7"/>` },
+    { id: "ladder", name: "はしご", note: "縦の2本と横の3段。すき間（穴）が見分けどころ", svg: `
+      <path d="M18 6 V58 M46 6 V58 M18 18 H46 M18 32 H46 M18 46 H46" stroke="${INK_}" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M18 6 V58 M46 6 V58 M18 18 H46 M18 32 H46 M18 46 H46" stroke="#C9A06A" stroke-width="3.5" stroke-linecap="round" fill="none"/>` },
+    { id: "board", name: "板", note: "幅のある平たい板。下に厚みの面が見え、端に釘の点（渡れる板）", svg: `
+      <g transform="rotate(-22 32 32)">
+        <path d="M5 30 Q 5 23, 12 23 L 52 23 Q 59 23, 59 30 L 59 38 Q 59 45, 52 45 L 12 45 Q 5 45, 5 38 Z" fill="#8A5A3A" stroke="${INK_}" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M5 27 Q 5 18, 12 18 L 52 18 Q 59 18, 59 27 L 59 32 Q 59 39, 52 39 L 12 39 Q 5 39, 5 32 Z" fill="#B98A5E" stroke="${INK_}" stroke-width="4.5" stroke-linejoin="round"/>
+        <path class="hl" d="M13 24 h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <path d="M24 33 h18" stroke="#8A5A3A" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <circle cx="12" cy="28.5" r="2.2" fill="${INK_}"/><circle cx="52" cy="28.5" r="2.2" fill="${INK_}"/>
+      </g>` },
+    { id: "shield", name: "盾", note: "上が平ら、下がとがった五角の形（ボールの円と区別する）", svg: `
+      <path d="M32 5 C 40 8, 50 8, 55 10 C 56 33, 47 48, 32 59 C 17 48, 8 33, 9 10 C 14 8, 24 8, 32 5 Z" fill="#8A96A8" stroke="${INK_}" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="32" cy="29" r="7" fill="#5F6B7A" stroke="${INK_}" stroke-width="3.5"/>
+      <path class="hl" d="M17 16 q6 -3 12 -3" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>` },
+    { id: "umbrella", name: "かさ", note: "半円の屋根（下が波）と、下の J の持ち手", svg: `
+      <path d="M32 46 V54 q0 6 -6 6 q-5 0 -5 -5" stroke="${INK_}" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+      <path d="M32 46 V54 q0 6 -6 6 q-5 0 -5 -5" stroke="#8A5A3A" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M5 36 C 6 18, 18 8, 32 8 C 46 8, 58 18, 59 36 Q 53 31, 46 36 Q 39 31, 32 36 Q 25 31, 18 36 Q 11 31, 5 36 Z" fill="#D96A5A" stroke="${INK_}" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="32" cy="7" r="3" fill="${INK_}"/>
+      <path class="hl" d="M16 22 q6 -8 14 -9" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>` },
+    { id: "spring", name: "ばね", note: "上下の平たい台と、間の大きなジグザグ（折り返し3回。24px でもすき間が残る）", svg: `
+      <path d="M16 18 L48 29 L16 40 L48 49" stroke="${INK_}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M16 18 L48 29 L16 40 L48 49" stroke="#D9A23A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="10" y="4" width="44" height="9" rx="4.5" fill="#B5532F" stroke="${INK_}" stroke-width="4.5"/>
+      <rect x="10" y="51" width="44" height="9" rx="4.5" fill="#B5532F" stroke="${INK_}" stroke-width="4.5"/>` },
+    { id: "boomerang", name: "ブーメラン", note: "くの字を斜め 38° に傾けた形（矢印や屋根に見えないように）。中が大きく空いている", svg: `
+      <g transform="rotate(-38 32 34) translate(0 2) scale(.96) translate(1.3 1.3)">
+      <path d="M5 46 C 14 30, 22 18, 32 12 C 42 18, 50 30, 59 46 C 55 53, 48 52, 45 47 C 40 38, 36 31, 32 29 C 28 31, 24 38, 19 47 C 16 52, 9 53, 5 46 Z" fill="#E0B050" stroke="${INK_}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M27 18 q5 -3 10 0" stroke="#D96A3A" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </g>` },
+    { id: "decoy", name: "おとり人形", note: "大きな頭と、斜め上へ広げた両手（＼○／）、下の杭", svg: `
+      <path d="M32 44 V61" stroke="${INK_}" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M32 44 V61" stroke="#8A5A3A" stroke-width="3" stroke-linecap="round"/>
+      <path d="M23 36 L8 24 M41 36 L56 24" stroke="${INK_}" stroke-width="10" stroke-linecap="round"/>
+      <path d="M23 36 L8 24 M41 36 L56 24" stroke="#D9A27A" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="32" cy="40" rx="11" ry="9" fill="#D9A27A" stroke="${INK_}" stroke-width="4.5"/>
+      <circle cx="32" cy="16" r="10" fill="#D9A27A" stroke="${INK_}" stroke-width="4.5"/>
+      <path d="M23 31 H41" stroke="#D9533A" stroke-width="5" stroke-linecap="round"/>` },
+  ];
+(() => {
+  const INK = "#3A2A20", W = 4.5;
+  // ───── 新しいアイコン（64×64） ─────
+  const UI = {
+    heart: `<path d="M32 56 C 9 40, 5 27, 9 18 C 14 7, 28 8, 32 18 C 36 8, 50 7, 55 18 C 59 27, 55 40, 32 56 Z" fill="#EE6A73" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path class="hl" d="M16 19 q4 -6 10 -4" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"/>`,
+    // こねる：粘土のかたまり＋まわりを回る動きの線（ボールの丸と見分ける）
+    knead: `<path d="M8 22 A 26 26 0 0 1 30 6" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M27 2 L 33 6 L 27 11" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 42 A 26 26 0 0 1 34 58" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M37 62 L 31 58 L 37 53" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 38 C 13 27, 23 17, 32 21 C 42 15, 52 27, 46 38 C 43 49, 22 50, 18 38 Z" fill="#C98A5E" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M27 33 q3 3 7 1 M36 30 q3 3 6 1" stroke="#8A5A3A" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    jump: `<path d="M32 6 L 56 32 H 42 V 50 Q 42 56, 36 56 H 28 Q 22 56, 22 50 V 32 H 8 Z" fill="#FFF3E2" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>`,
+    menu: `<path d="M14 18 H50 M14 32 H50 M14 46 H50" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`,
+    close: `<path d="M18 18 L46 46 M46 18 L18 46" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`,
+    back: `<path d="M38 12 L18 32 L38 52" stroke="${INK}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    flag: `<path d="M16 58 V8" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M18 9 C 28 4, 36 14, 52 9 V 33 C 36 38, 28 28, 18 33 Z" fill="#FFD36A" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>`,
+    save: `<circle cx="32" cy="32" r="21" fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="9 7" opacity=".45"/><path d="M32 11 A 21 21 0 0 1 53 32" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M32 11 A 21 21 0 0 1 53 32" stroke="#D9A27A" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="32" r="10" fill="#D9A27A" stroke="${INK}" stroke-width="4.5"/>`,
+    drop: `<path d="M32 5 C 41 19, 50 29, 50 39 A 18 18 0 0 1 14 39 C 14 29, 23 19, 32 5 Z" fill="#7FD0E8" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path class="hl" d="M23 36 q1 -7 6 -11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/><path d="M41 14 l3 -6 M48 20 l6 -3" stroke="#FFD36A" stroke-width="4" stroke-linecap="round"/>`,
+    // 今いる場所：太い矢じり（進む向き）。しずくと見分ける
+    here: `<path d="M32 5 L 55 55 Q 56 59, 52 57 L 32 45 L 12 57 Q 8 59, 9 55 Z" fill="#EE6A73" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path class="hl" d="M30 16 L 22 33" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".7"/>`,
+    fountainOff: `<path d="M8 40 H56 L 50 56 H 14 Z" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M27 40 V 26 H 37 V 40" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M32 6 L 42 16 L 32 26 L 22 16 Z" fill="#A9A39C" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M27 16 H37" stroke="#8A827A" stroke-width="3" stroke-linecap="round"/>`,
+    fountainOn: `<path d="M8 40 H56 L 50 56 H 14 Z" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M27 40 V 26 H 37 V 40" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M32 4 L 42 16 L 32 28 L 22 16 Z" fill="#8BD86A" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M14 10 l-5 -4 M50 10 l5 -4 M12 24 h-6 M52 24 h6" stroke="#FFD36A" stroke-width="4.5" stroke-linecap="round"/>`,
+    // 粘土の泉：ごつごつした石の縁（皿＋しずくに見えないように）
+    spring: `<path d="M6 44 Q 5 36, 12 35 Q 14 29, 21 31 Q 26 26, 32 29 Q 38 26, 43 31 Q 50 29, 52 35 Q 59 36, 58 44 Q 59 52, 51 53 Q 46 58, 39 55 Q 32 59, 25 55 Q 18 58, 13 53 Q 5 52, 6 44 Z" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><ellipse cx="32" cy="43" rx="15" ry="6" fill="#A5785A" stroke="${INK}" stroke-width="3"/><path d="M32 6 C 37 14, 40 18, 40 22 A 8 8 0 0 1 24 22 C 24 18, 27 14, 32 6 Z" fill="#C98A5E" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`,
+    springHere: `<path d="M6 44 Q 5 36, 12 35 Q 14 29, 21 31 Q 26 26, 32 29 Q 38 26, 43 31 Q 50 29, 52 35 Q 59 36, 58 44 Q 59 52, 51 53 Q 46 58, 39 55 Q 32 59, 25 55 Q 18 58, 13 53 Q 5 52, 6 44 Z" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><ellipse cx="32" cy="43" rx="15" ry="6" fill="#A5785A" stroke="${INK}" stroke-width="3"/><path d="M38 40 V 6" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M40 6 C 46 3, 50 10, 58 7 V 21 C 50 24, 46 17, 40 20 Z" fill="#FFD36A" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`,
+    enemy: `<path d="M14 56 C 10 40, 12 24, 22 18 C 20 10, 26 5, 32 5 C 38 5, 44 10, 42 18 C 52 24, 54 40, 50 56 Q 44 52, 40 56 Q 36 52, 32 56 Q 28 52, 24 56 Q 20 52, 14 56 Z" fill="#6F6A78" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><circle cx="26" cy="16" r="3.5" fill="#FFF6C8"/><circle cx="38" cy="16" r="3.5" fill="#FFF6C8"/>`,
+    // 作った道具：粘土の玉＋キラキラ（どの道具でもよい「作った」）
+    tool: `<path d="M12 40 C 8 28, 20 20, 30 24 C 40 18, 54 28, 48 40 C 46 52, 16 54, 12 40 Z" fill="#D9A27A" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path class="hl" d="M20 31 q4 -4 9 -3" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/><path d="M50 4 L 53 12 L 61 15 L 53 18 L 50 26 L 47 18 L 39 15 L 47 12 Z" fill="#FFD36A" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M14 4 L 16 9 L 21 11 L 16 13 L 14 18 L 12 13 L 7 11 L 12 9 Z" fill="#FFD36A" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+    map: `<path d="M6 14 L 22 8 L 42 14 L 58 8 V 50 L 42 56 L 22 50 L 6 56 Z" fill="#E8DCC4" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M22 8 V50 M42 14 V56" stroke="${INK}" stroke-width="4" opacity=".55"/><path d="M12 38 q8 -10 16 -4 q8 6 18 -6" stroke="#6FAE4A" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="48" cy="22" r="4" fill="#EE6A73" stroke="${INK}" stroke-width="3"/>`,
+    record: `<path d="M14 6 H 44 L 52 14 V 58 H 14 Z" fill="#FFF3E2" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M22 24 H44 M22 34 H44 M22 44 H36" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><circle cx="46" cy="48" r="10" fill="#FFD36A" stroke="${INK}" stroke-width="4.5"/>`,
+    // 設定：歯車。まん中の抜きを大きく（形だけ・32px でも穴が残る）
+    gear: `<path fill-rule="evenodd" d="M32 4 l5 7 l8 -3 l2 8 l8 2 l-3 8 l7 5 l-7 5 l3 8 l-8 2 l-2 8 l-8 -3 l-5 7 l-5 -7 l-8 3 l-2 -8 l-8 -2 l3 -8 l-7 -5 l7 -5 l-3 -8 l8 -2 l2 -8 l8 3 Z M32 18 a14 14 0 1 0 0.01 0 Z" fill="#B8B0A6" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>`,
+    home: `<path d="M8 30 L 32 8 L 56 30" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 28 V 54 H 50 V 28" fill="#E8DCC4" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><rect x="27" y="38" width="10" height="16" rx="4" fill="#8A5A3A" stroke="${INK}" stroke-width="3"/>`,
+    fog: `<path d="M10 44 C 4 44, 4 34, 12 33 C 12 24, 24 21, 28 28 C 32 18, 48 19, 48 30 C 58 29, 60 44, 52 44 Z" fill="#CFC9C2" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round" opacity=".95"/><path d="M18 52 h28" stroke="${INK}" stroke-width="4" stroke-linecap="round" opacity=".45"/>`,
+    // 言語：吹き出しに太い「A」だけ（単純に）
+    lang: `<path d="M8 14 Q 8 6, 16 6 H 48 Q 56 6, 56 14 V 36 Q 56 44, 48 44 H 30 L 16 58 V 44 Q 8 44, 8 36 Z" fill="#8FC3F0" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M22 37 L 32 12 L 42 37 M26 28 H38" stroke="${INK}" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    music: `<path d="M24 46 V 12 L 52 6 V 40" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="17" cy="47" rx="9" ry="7" fill="#D9A27A" stroke="${INK}" stroke-width="${W}"/><ellipse cx="45" cy="41" rx="9" ry="7" fill="#D9A27A" stroke="${INK}" stroke-width="${W}"/><path d="M24 20 L 52 14" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`,
+    sound: `<path d="M8 24 H 20 L 34 12 V 52 L 20 40 H 8 Z" fill="#FFF3E2" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M42 22 q6 10 0 20 M49 16 q11 16 0 32" stroke="${INK}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`,
+    eye: `<path d="M4 32 C 14 14, 50 14, 60 32 C 50 50, 14 50, 4 32 Z" fill="#FFF3E2" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="#8A5A3A" stroke="${INK}" stroke-width="4.5"/>`,
+    quality: `<rect x="6" y="12" width="52" height="34" rx="8" fill="#FFF3E2" stroke="${INK}" stroke-width="${W}"/><path d="M14 38 l10 -12 l8 8 l6 -6 l10 10" stroke="#6FAE4A" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 56 h20 M32 46 v10" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>`,
+    // 説明をもう一度：太い回転の矢じるし。まん中は大きく空ける
+    replay: `<path d="M50 32 A 18 18 0 1 1 40 16" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M50 32 A 18 18 0 1 1 40 16" stroke="#FFD36A" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M34 6 L 50 12 L 40 26 Z" fill="${INK}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`,
+    warn: `<circle cx="32" cy="32" r="26" fill="#E5482B" stroke="${INK}" stroke-width="${W}"/><path class="cut" d="M32 16 V 36" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle class="cut" cx="32" cy="47" r="4.5" fill="#fff"/>`,
+    // 色の割合：取り戻した分のひと切れを外へずらした円グラフ（形だけでも、注意の丸と見分けられる）
+    pie: `<path d="M29 35 V 11 A 24 24 0 1 0 51 45 Z" fill="#FFF3E2" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/><path d="M36 28 V 5 A 23 23 0 0 1 57 37 Z" fill="#8BD86A" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>`,
+    // 型の数：型の板（くぼみが3つ）
+    molds: `<rect x="5" y="10" width="54" height="44" rx="12" fill="#D9A27A" stroke="${INK}" stroke-width="${W}"/><circle class="cut" cx="20" cy="26" r="7" fill="#8A5A3A" stroke="${INK}" stroke-width="3"/><path class="cut" d="M36 21 h14 M43 21 v12" stroke="#8A5A3A" stroke-width="6" stroke-linecap="round"/><path class="cut" d="M15 44 h34" stroke="#8A5A3A" stroke-width="7" stroke-linecap="round"/>`,
+  };
+  const NAMES = { heart: "ハート", knead: "こねる", jump: "ジャンプ", menu: "メニュー", close: "閉じる", back: "戻る", flag: "次の目的", save: "自動保存", drop: "色のしずく",
+    here: "今いる場所", fountainOff: "色の泉（まだ）", fountainOn: "色の泉（取り戻した）", spring: "粘土の泉", springHere: "粘土の泉（復活先）", enemy: "倒した敵", tool: "作った道具", map: "地図", record: "記録",
+    gear: "設定", home: "タイトルへ", fog: "まだ行っていない地方", lang: "言語", music: "BGM", sound: "効果音", eye: "視点の速さ", quality: "画質", replay: "説明をもう一度", warn: "注意（！）", pie: "色の割合", molds: "型の数" };
+  const svg = (inner, px = 64) => `<svg viewBox="0 0 64 64" width="${px}" height="${px}">${inner}</svg>`;
+  const M = id => MOLDS.find(m => m.id === id).svg;
+  const heartSvg = (full) => `<svg class="heart" viewBox="0 0 74 68"><path d="M37 62 C 8 42, 4 26, 8 16 C 14 2, 32 4, 37 16 C 42 4, 60 2, 66 16 C 70 26, 66 42, 37 62 Z" fill="${full ? "#EE6A73" : "rgba(255,243,226,.55)"}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>${full ? '<path d="M18 18 q4 -6 10 -4" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75"/>' : ""}</svg>`;
+  const blob = `<svg class="blob" viewBox="0 0 54 48"><path d="M6 30 C 0 14, 16 3, 28 8 C 42 1, 56 17, 46 30 C 42 44, 12 46, 6 30 Z" fill="#C98A5E" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M14 18 q4 -5 10 -4" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".7"/></svg>`;
+  const W_IN = 318;   // ゲージの中の幅
+  // 粘土ゲージ：左に独立した粘土の印。cost は「減る分だけ」斜線＋境目の縦線
+  const gauge = (pct, o = {}) => {
+    const keep = o.cost ? pct - o.cost : pct;
+    return `<div class="gaugeRow ${o.full ? "full" : ""}">${blob}<div class="gauge plate ${o.low ? "warnline shake" : ""}"><div class="fill" style="width:${keep}%"></div>${o.cost ? `<div class="cost" style="left:${6 + W_IN * keep / 100}px;width:${W_IN * o.cost / 100}px"></div>` : ""}${o.plus ? `<div class="plus" style="left:${6 + W_IN * (pct - o.plus) / 100}px;width:${W_IN * o.plus / 100}px"></div>` : ""}</div><span class="num">${pct}</span>${o.low ? `<span style="margin-left:4px">${svg(UI.warn, 52)}</span>` : ""}${o.plus ? `<span class="floatNum">+${o.plus}</span>` : ""}${o.full ? `<svg class="spark" style="left:150px;top:-22px" viewBox="0 0 64 64"><path d="M32 2 L 38 24 L 60 32 L 38 40 L 32 62 L 26 40 L 4 32 L 26 24 Z" fill="#FFD36A" stroke="#3A2A20" stroke-width="5" stroke-linejoin="round"/></svg><svg class="spark" style="left:330px;top:-14px;width:22px;height:22px" viewBox="0 0 64 64"><path d="M32 2 L 38 24 L 60 32 L 38 40 L 32 62 L 26 40 L 4 32 L 26 24 Z" fill="#FFD36A" stroke="#3A2A20" stroke-width="6" stroke-linejoin="round"/></svg>` : ""}</div>`;
+  };
+  const sizes = (on, no = []) => `<div class="sizes">${[0, 1, 2].map(i => `<span class="dot s${i} ${i === on ? "on" : ""} ${no.includes(i) ? "no" : ""}"></span>`).join("")}</div>`;
+  const it = (lab, html) => `<div class="item">${html}<span class="lab">${lab}</span></div>`;
+  // ひび：太く長く（スマホでも見える）
+  const crackSvg = `<svg class="crack" viewBox="0 0 140 140"><path d="M30 12 L 52 44 L 38 62 L 62 92 L 54 108 M108 126 L 92 98 L 106 82 L 94 66" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 12 L 52 44 L 38 62 L 62 92 L 54 108 M108 126 L 92 98 L 106 82 L 94 66" stroke="#FFF3E2" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>`;
+  const tail = `<svg class="tail" viewBox="0 0 44 40"><path d="M2 0 L 40 0 L 8 38 Z" fill="#FFF3E2" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M0 2 H 42" stroke="#FFF3E2" stroke-width="8"/></svg>`;
+  const aimSvg = `<svg viewBox="0 0 92 82"><path d="M46 74 Q 41 78, 37 72 L 10 22 Q 6 12, 17 11 L 75 11 Q 86 12, 82 22 L 55 72 Q 51 78, 46 74 Z" fill="#FFD36A" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><path d="M24 20 h22" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>`;
+
+  const T = {
+    hud: () => [
+      it("ハート：満タン 3", `<div class="hearts">${heartSvg(1)}${heartSvg(1)}${heartSvg(1)}</div>`),
+      it("ハート：1つ減った", `<div class="hearts">${heartSvg(1)}${heartSvg(1)}${heartSvg(0)}</div>`),
+      it("ハート：残り1（ふくらんで点滅）", `<div class="hearts">${heartSvg(1).replace('class="heart"', 'class="heart" style="transform:scale(1.15);filter:drop-shadow(0 0 10px #E5482B) drop-shadow(0 5px 0 rgba(58,42,32,.55))"')}${heartSvg(0)}${heartSvg(0)}</div>`),
+      it("ゲージ：ふつう（左に粘土の印）", gauge(64)),
+      it("ゲージ：すくって増えた（+20）", gauge(84, { plus: 20 })),
+      it("ゲージ：こねる中の予告（中 40：減る分だけ斜線）", gauge(64, { cost: 40 })),
+      it("ゲージ：小も作れない（赤い枠＋！＋揺れ）", gauge(12, { low: true })),
+      it("ゲージ：満タン 100（光＋キラキラ）", gauge(100, { full: true })),
+      it("持っている型：なし（破線）", `<div class="badge plate round empty"></div>`),
+      it("持っている型：ハンマー（中）", `<div class="heldRow"><div class="badge plate round">${svg(M("hammer"), 92)}</div>${sizes(1)}</div>`),
+      it("残りが少ないとき：太いひび", `<div class="heldRow"><div class="badge plate round">${svg(M("hammer"), 92)}${crackSvg}</div>${sizes(1)}</div>`),
+      it("メニュー：通常", `<div class="btn menu plate round">${svg(UI.menu, 60)}</div>`),
+      it("メニュー：押下（沈んで暗く）", `<div class="btn menu plate round pressed">${svg(UI.menu, 60)}</div>`),
+    ].join(""),
+    buttons: () => [
+      it("使う：ハンマー（中）", `<div class="btn use plate round">${svg(M("hammer"), 100)}<small>使う</small>${sizes(1).replace('class="sizes"', 'class="sizes" style="zoom:.55;margin-top:6px"')}</div>`),
+      it("使う：押下（大きさの印は残す）", `<div class="btn use plate round pressed">${svg(M("hammer"), 100)}<small>使う</small>${sizes(1).replace('class="sizes"', 'class="sizes" style="zoom:.55;margin-top:6px"')}</div>`),
+      it("使う：道具がない（薄く＋破線）", `<div class="btn use plate round off empty"><small>使う</small></div>`),
+      it("こねる：通常", `<div class="btn mid plate round">${svg(UI.knead, 84)}<small>こねる</small></div>`),
+      it("こねる：押したまま", `<div class="btn mid plate round pressed" style="background:#FFD36A">${svg(UI.knead, 84)}<small>こねる</small></div>`),
+      it("こねる：粘土が足りない（灰色＋！）", `<div class="btn mid plate round warnline gray">${svg(UI.knead, 84)}<small>こねる</small><span class="badgeMark">！</span></div>`),
+      it("ジャンプ：通常", `<div class="btn mid plate round">${svg(UI.jump, 78)}<small>ジャンプ</small></div>`),
+      it("ジャンプ：空中（薄く）", `<div class="btn mid plate round off">${svg(UI.jump, 78)}<small>ジャンプ</small></div>`),
+      it("スティック：一度歩くまでだけ出す印", `<div class="stickHint"></div>`),
+      it("スティック：操作中", `<div class="stickBase"><i style="transform:translate(40px,-26px)"></i></div>`),
+    ].join(""),
+    toasts: () => [
+      it("次の目的", `<div class="toast plate bar"><span class="ico">${svg(UI.flag)}</span>崖の上の色の泉へ</div>`),
+      it("操作の説明（PC）", `<div class="toast plate bar"><span class="key">右クリック</span>を押したまま動かして、型を選ぶ</div>`),
+      it("操作の説明（スマホ：ボタンの形ごと小さく）", `<div class="toast plate bar"><span class="miniBtn plate round">${svg(UI.knead, 46)}</span>を押したまま、指をすべらせる</div>`),
+      it("型を見つけた（大きめ）", `<div class="toast big plate bar" style="background:#FFD36A"><span class="ico">${svg(M("ladder"), 96)}</span>はしごの型を見つけた！</div>`),
+      it("色のしずく（小さめ）", `<div class="toast plate bar"><span class="ico">${svg(UI.drop, 56)}</span><span class="inkNum" style="font-size:40px">+1%</span></div>`),
+      it("色が戻った（割合）", `<div class="toast big plate bar"><span class="ico">${svg(UI.fountainOn, 90)}</span>緑が戻った！ <span class="inkNum" style="font-size:46px">45%</span></div>`),
+      it("自動保存の印（右上・メニューの左横）", `<div style="display:flex;gap:16px;align-items:center"><div class="saveDot plate round">${svg(UI.save, 60)}</div><div class="btn menu plate round">${svg(UI.menu, 60)}</div></div>`),
+    ].join(""),
+    world: () => [
+      it("村人の吹き出し（3行・続きは自動で送る）", `<div class="bubble plate"><span class="name">村人</span>崖の上に、色の泉があるよ。<br>でも、でっかい にごり兵が<br>守っているんだ…<svg class="more" viewBox="0 0 30 22"><path d="M3 3 H27 L15 19 Z" fill="${INK}"/></svg>${tail}</div>`),
+      it("村人の吹き出し（1行）", `<div class="bubble plate"><span class="name">親方</span>いいハンマーだ！${tail}</div>`),
+      it("狙いの印（角を丸めた三角）", `<div class="aim">${aimSvg}</div>`),
+      it("すくえる地面（黄色い点線）", `<svg class="guide" viewBox="0 0 300 110"><ellipse cx="150" cy="60" rx="120" ry="34" fill="#A5785A"/><ellipse cx="130" cy="54" rx="56" ry="13" fill="#C98A5E"/><ellipse cx="150" cy="60" rx="140" ry="46" fill="none" stroke="#FFD36A" stroke-width="8" stroke-dasharray="20 14" stroke-linecap="round"/></svg>`),
+    ].join(""),
+    pause: () => [
+      `<div class="item" style="gap:20px">`,
+      `<div class="menuBtn plate bar">${svg(UI.map, 66)}地図</div>`,
+      `<div class="menuBtn plate bar sel">${svg(UI.record, 66)}記録</div>`,
+      `<div class="menuBtn plate bar pressed">${svg(UI.gear, 66)}設定</div>`,
+      `<div class="menuBtn plate bar">${svg(UI.home, 66)}タイトルへ</div>`,
+      `<div class="menuBtn plate small">${svg(UI.close, 48)}閉じる</div>`,
+      `<span class="lab">上から：通常・選択中（キーで選ぶ時）・押下（沈んで暗く）・通常・閉じる（一回り小さい）</span></div>`,
+    ].join(""),
+    map: () => [
+      it("今いる場所（矢じり＝向き）", `<span class="mapIco">${svg(UI.here, 80)}</span>`),
+      it("色の泉：まだ（灰色）", `<span class="mapIco">${svg(UI.fountainOff, 80)}</span>`),
+      it("色の泉：取り戻した", `<span class="mapIco">${svg(UI.fountainOn, 80)}</span>`),
+      it("粘土の泉：触った", `<span class="mapIco">${svg(UI.spring, 80)}</span>`),
+      it("粘土の泉：まだ", `<span class="mapIco" style="opacity:.45;filter:grayscale(1)">${svg(UI.spring, 80)}</span>`),
+      it("粘土の泉：いまの復活先（旗）", `<span class="mapIco" style="filter:drop-shadow(0 0 10px #FFD36A)">${svg(UI.springHere, 80)}</span>`),
+      it("まだ行っていない地方（霧＋泉の位置だけうっすら）", `<div class="fogBox"><span class="under">${svg(UI.fountainOff, 60)}</span><span class="over">${svg(UI.fog, 110)}</span></div>`),
+      it("地図での大きさ（48px）", `<div style="display:flex;gap:14px">${["here", "fountainOff", "fountainOn", "spring", "springHere", "fog"].map(k => `<span class="mapIco s48">${svg(UI[k], 48)}</span>`).join("")}</div>`),
+    ].join(""),
+    records: () => [
+      it("色の割合", `<div class="pie plate round" style="background:conic-gradient(#8BD86A 0 45%, #FFF3E2 45% 100%)"><span class="pv num">45%</span></div>`),
+      it("見つけた型（7／9。5＋4の2段、未所持は「？」）", `<div class="moldGrid plate card">${MOLDS.map(m => ["boomerang", "decoy"].includes(m.id) ? `<span class="m plate round q"><span>？</span></span>` : `<span class="m plate round">${svg(m.svg, 70)}</span>`).join("")}</div>`),
+      it("倒した敵・作った道具・色のしずく", `<div style="display:flex;flex-direction:column;gap:14px;width:560px"><div class="statRow plate bar">${svg(UI.enemy, 72)}倒した敵<b>42</b></div><div class="statRow plate bar">${svg(UI.tool, 72)}作った道具<b>17</b></div><div class="statRow plate bar">${svg(UI.drop, 72)}色のしずく<b>9／20</b></div></div>`),
+    ].join(""),
+    settings: () => [
+      it("設定（1枚の粘土の板）", `<div class="board plate card">
+        <div class="setRow">${svg(UI.lang, 60)}<span class="label">言語</span><div class="seg"><span class="on">日本語</span><span>English</span></div></div>
+        ${[["music", "BGM", 70], ["sound", "効果音", 45], ["eye", "視点の速さ", 55]].map(([k, l, v]) => `<div class="setRow">${svg(UI[k], 60)}<span class="label">${l}</span><div class="track"><div class="fill" style="width:${v}%"></div><span class="knob" style="left:${v}%"></span></div></div>`).join("")}
+        <div class="setRow">${svg(UI.quality, 60)}<span class="label">画質</span><div class="seg"><span class="on">自動</span><span>高</span><span>低</span></div></div>
+        <div class="setRow">${svg(UI.replay, 60)}<span class="label">説明</span><div class="small40 plate" style="width:420px;font-size:34px">もう一度見る</div></div>
+        <div class="credits"><b>フォント</b>　M PLUS Rounded 1c（SIL OFL）<br><b>効果音</b>　効果音ラボ ほか<br><b>BGM</b>　（決まったら入れる）<br><b>3Dモデル</b>　自作（Blender）<span class="st"></span><span class="sb"></span></div>
+        <div class="small40 plate" style="gap:12px">${svg(UI.back, 44)}戻る</div>
+      </div>`),
+    ].join(""),
+    title: () => [
+      `<div class="item" style="gap:22px;align-items:flex-start">`,
+      `<div style="display:flex;align-items:center;gap:18px"><div class="titleBtn plate main">続きから</div><span class="rec">${svg(UI.pie, 44)}45%　${svg(UI.molds, 44)}7／9</span></div>`,
+      `<div class="titleBtn plate">はじめから</div>`,
+      `<div class="titleBtn plate">${svg(UI.gear, 56)}設定</div>`,
+      `<span class="lab">続きから＝黄色（いちばん押してほしい）。横に色の割合（円グラフ）と見つけた型の数（型の板）</span></div>`,
+      it("確認の窓（はじめから）。はじめは「やめる」を選んでおく", `<div class="dialog plate card">はじめから遊びますか？<br><span class="warnText">${svg(UI.warn, 44)}今までの記録は消えます</span><div class="row"><div class="small40 plate yes">はじめから</div><div class="small40 plate focus">やめる</div></div></div>`),
+    ].join(""),
+    others: () => [
+      it("横にしてね（どの画面の上にも）", `<div class="rotate plate card"><svg viewBox="0 0 220 180"><rect x="20" y="40" width="64" height="110" rx="14" fill="#FFF3E2" stroke="${INK}" stroke-width="7"/><path d="M100 80 q30 -40 70 -10" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M162 56 L 176 72 L 156 80" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="110" y="100" width="100" height="62" rx="14" fill="#FFD36A" stroke="${INK}" stroke-width="7"/></svg>横にしてね</div>`),
+      it("やられた → 泉で復活（暗くなる途中）", `<div class="splat"><svg viewBox="0 0 200 120"><path d="M20 92 C 10 70, 50 66, 62 74 C 70 50, 120 50, 130 70 C 150 60, 192 72, 180 94 C 170 110, 30 112, 20 92 Z" fill="#D9A27A" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><path d="M70 82 q6 4 12 0 M108 82 q6 4 12 0" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/></svg><span class="num" style="font-size:44px">べちゃっ</span></div>`),
+      it("エンディング（記録のまとめ）", `<div class="endCard plate card"><h3>島に色が戻った！</h3><div style="display:flex;gap:34px;align-items:center;justify-content:center"><div class="pie plate round" style="width:180px;height:180px;background:conic-gradient(#8BD86A 0 100%)"><span class="pv num" style="font-size:48px">100%</span></div><div class="endStats"><div>${svg(UI.molds, 52)}型</div><b>9／9</b><div>${svg(UI.drop, 52)}色のしずく</div><b>20／20</b><div>${svg(UI.enemy, 52)}倒した敵</div><b>128</b><div>${svg(UI.tool, 52)}作った道具</div><b>64</b></div></div><p style="text-align:center;font-size:28px;margin:18px 0 10px">タイトルの「続きから」で、色の戻った島を歩ける</p><div style="display:flex;justify-content:center"><div class="small40 plate" style="width:360px;gap:10px">${svg(UI.home, 44)}タイトルへ</div></div></div>`),
+    ].join(""),
+    knead: () => {
+      const ring = (opts) => {
+        const sel = 2;
+        const slots = MOLDS.map((m, i) => {
+          const a = (-90 + i * 40) * Math.PI / 180, x = 180 + Math.cos(a) * 140, y = 180 + Math.sin(a) * 140;
+          const hidden = ["spring", "boomerang", "decoy"].includes(m.id);
+          const inner = hidden ? `<span style="font-size:52px;color:#6E5E52">？</span>` : svg(m.svg, 62);
+          return `<span class="slot plate round ${i === sel && !opts.cancel ? "sel" : ""}" style="left:${x}px;top:${y}px;${hidden ? "background:#D9D1C6;border-style:dashed;border-color:#9E8C7A;box-shadow:none" : ""}">${inner}</span>`;
+        }).join("");
+        return `<div class="miniRing">${slots}${opts.cancel ? `<span class="dead"></span><span class="poof plate bar toast" style="padding:8px 26px;font-size:30px">やめた</span>` : `<div class="center plate round">はしご${sizes(opts.size, opts.no)}</div>`}</div>`;
+      };
+      return [
+        it("粘土 30：中に届かない（中と大に×）", `<div style="display:flex;flex-direction:column;align-items:center;gap:16px">${ring({ size: 0, no: [1, 2] })}${gauge(30, { cost: 20 }).replace('class="gauge plate', 'class="gauge plate shake')}</div>`),
+        it("粘土 50：大に届かない（大に×）", `<div style="display:flex;flex-direction:column;align-items:center;gap:16px">${ring({ size: 1, no: [2] })}${gauge(50, { cost: 40 })}</div>`),
+        it("まん中（40px より内側）で離した：やめた（粘土は減らない）", ring({ cancel: true })),
+        it("粘土が満タン（100）", gauge(100, { full: true })),
+      ].join("");
+    },
+  };
+  const BGN = { grey: "灰色の世界", color: "色が戻った世界", dark: "暗い所", blur: "止まったゲームの上（ぼかし）" };
+  document.querySelectorAll(".bgs").forEach(box => {
+    const html = T[box.dataset.tpl]();
+    box.innerHTML = box.dataset.bgs.split(",").map(b => `<div class="bg ${b}"><span class="cap">${BGN[b]}</span><div class="z">${html}</div></div>`).join("");
+  });
+
+  // ⑪ 色つき・名前つき、形だけ、コード
+  for (const [k, inner] of Object.entries(UI)) {
+    document.getElementById("named").insertAdjacentHTML("beforeend", `<div>${svg(inner, 56)}<span>${NAMES[k]}</span></div>`);
+    document.getElementById("sil64").insertAdjacentHTML("beforeend", svg(inner, 64));
+    document.getElementById("sil32").insertAdjacentHTML("beforeend", svg(inner, 32));
+  }
+  const codes = document.getElementById("codes");
+  for (const [k, inner] of Object.entries(UI)) {
+    const id = "code_" + k;
+    codes.insertAdjacentHTML("beforeend", `<div class="codehead">${svg(inner, 40)}<span>${NAMES[k]}（ui_${k}.svg）</span><button data-for="${id}">コピー</button></div><pre id="${id}"></pre>`);
+    document.getElementById(id).textContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- ${NAMES[k]} -->${inner}</svg>`;
+  }
+  codes.addEventListener("click", e => {
+    const b = e.target.closest("button[data-for]"); if (!b) return;
+    navigator.clipboard?.writeText(document.getElementById(b.dataset.for).textContent);
+    b.textContent = "コピーした"; setTimeout(() => b.textContent = "コピー", 1200);
+  });
+  // 画面写真用：?only=章のid でその章だけ、&nocode=1 でコードを隠す
+  const q = new URLSearchParams(location.search);
+  if (q.get("nocode") === "1") codes.style.display = "none";
+  const only = q.get("only");
+  if (only) {
+    document.querySelector("header").style.display = "none";
+    document.querySelectorAll("section").forEach(s => { s.style.display = s.id === only ? "" : "none"; s.style.borderTop = "0"; });
+  }
+})();
+</script>
+</body>
+</html>

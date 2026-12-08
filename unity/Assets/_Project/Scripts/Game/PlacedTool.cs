@@ -26,6 +26,12 @@ namespace Nendo.Game
 
         PlayerMotor player;
         float cooldown;
+        bool crumbling;
+        GameObject look;
+
+        /// <summary>消える前のこの秒数は、崩れかけの見た目（重さでゆがみ、ひびと欠け）。SPEC-QUESTION: Q019 仕様にない。仮の値</summary>
+        public const float CrumbleSeconds = 10f;
+        public bool Crumbling => crumbling;
 
         // 置いたステップのうちに動き始める（Start を待つと、次の描画まで数えない）
         void OnEnable()
@@ -50,6 +56,7 @@ namespace Nendo.Game
         public void SimStep(in InputFrame input, float dt)
         {
             Life -= dt;
+            if (Life <= CrumbleSeconds && !crumbling) Crumble();
             if (Life <= 0)
             {
                 gameObject.SetActive(false);
@@ -125,15 +132,79 @@ namespace Nendo.Game
                 p.WallPoint = pos;
                 p.BaseY = pos.y;
                 p.TopY = pos.y + ToolRules.PlaceLength(tt, size);
-                BuildLadder(p, ToolRules.PlaceLength(tt, size));
+                if (!p.Dress(false)) BuildLadder(p, ToolRules.PlaceLength(tt, size));
             }
             else if (type == "board")
             {
                 p.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
-                Part(PrimitiveType.Cube, p.transform, Vector3.zero, new Vector3(1.4f, 0.16f, ToolRules.PlaceLength(tt, size)), ClayColor, keepCollider: true).name = "Board";
+                var box = Part(PrimitiveType.Cube, p.transform, Vector3.zero, new Vector3(1.4f, 0.16f, ToolRules.PlaceLength(tt, size)), ClayColor, keepCollider: true);
+                box.name = "Board";
+                if (p.Dress(false)) box.GetComponent<Renderer>().enabled = false;   // 当たりは今までの箱、見た目は粘土の板
             }
-            else BuildSpring(p);
+            else if (!p.Dress(false)) BuildSpring(p);
             return p;
+        }
+
+        /// <summary>崩れかけにする（見た目だけ。当たりと動きは変わらない）。確かめの絵からも呼ぶ。</summary>
+        public void Crumble()
+        {
+            if (crumbling) return;
+            crumbling = true;
+            if (look == null) return;              // 仮の形のときは、そのまま
+            Destroy(look);
+            look = null;
+            Dress(true);
+        }
+
+        /// <summary>
+        /// 粘土の道具のモデルを着せる（tools/blender/clay_tools.py）。崩れかけは中の大きさがもとなので、大きさに合わせてのばす。
+        /// モデルがないとき（ArtSet がない）は false。
+        /// </summary>
+        bool Dress(bool crumbled)
+        {
+            string tool = char.ToUpperInvariant(Type[0]) + Type.Substring(1);
+            string tag = Size <= 0 ? "S" : Size == 1 ? "M" : "L";
+            string name = crumbled ? $"Tool_{tool}_Crumbled" : Type == "spring" ? $"Tool_Spring_{tag}_Placed" : $"Tool_{tool}_{tag}";
+            var prefab = ArtSet.Load()?.Model(name);
+            if (prefab == null) return false;
+            // 向きのない場所で作って、モデルの大きさ（底面のまん中が原点）を測る
+            var go = Instantiate(prefab);
+            foreach (var c in go.GetComponentsInChildren<Collider>()) DestroyImmediate(c);
+            var b = new Bounds();
+            bool any = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+            go.name = name;
+            go.transform.SetParent(transform, false);
+            look = go;
+            float k = Size <= 0 ? 0.75f : Size == 1 ? 1f : 1.3f;
+            var tt = Tune.Data.Tool(Type);
+            if (Type == "ladder")
+            {
+                // 下は壁から 0.45m、上は壁につける（BuildLadder と同じ立てかけ方）
+                var bottom = Normal * 0.45f;
+                var top = Normal * 0.08f + Vector3.up * ToolRules.PlaceLength(tt, Size);
+                var along = top - bottom;
+                go.transform.rotation = Quaternion.LookRotation(Normal, along.normalized);
+                go.transform.localPosition = bottom;
+                float w = crumbled ? k : 1f;
+                go.transform.localScale = new Vector3(w, along.magnitude / Mathf.Max(b.size.y, 0.1f), w);
+            }
+            else if (Type == "board")
+            {
+                // 当たりの箱（幅 1.4m、上の面は +0.08m）に合わせる。板は長い向きを z にそろえる
+                bool sideways = b.size.x > b.size.z;
+                float len = sideways ? b.size.x : b.size.z, wid = sideways ? b.size.z : b.size.x;
+                float sx = 1.3f / Mathf.Max(wid, 0.1f), sz = ToolRules.PlaceLength(tt, Size) / Mathf.Max(len, 0.1f);
+                go.transform.localRotation = sideways ? Quaternion.Euler(0, 90, 0) : Quaternion.identity;
+                go.transform.localScale = sideways ? new Vector3(sz, 1f, sx) : new Vector3(sx, 1f, sz);
+                go.transform.localPosition = new Vector3(0, 0.08f - b.size.y, 0);
+            }
+            else
+            {
+                go.transform.localPosition = Vector3.zero;
+                if (crumbled) go.transform.localScale = Vector3.one * k;
+            }
+            return true;
         }
 
         static readonly Color ClayColor = new Color(0.62f, 0.5f, 0.4f);

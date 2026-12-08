@@ -31,8 +31,12 @@ namespace Nendo.Game
         {
             knead = GetComponent<PlayerKnead>();
             SimLoop.Instance?.Register(this);
+            started = true;
         }
 
+        // 地方をしまって出し直したとき（T-111）も、また動く
+        bool started;
+        void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
         public bool CanAct => Logic == null || Logic.CanAct;
@@ -104,8 +108,12 @@ namespace Nendo.Game
         {
             foreach (var h in FindObjectsOfType<PlayerHealth>()) if (h.gameObject.scene == gameObject.scene) player = h;
             SimLoop.Instance?.Register(this);
+            started = true;
         }
 
+        // 地方をしまって出し直したとき（T-111）も、また動く
+        bool started;
+        void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
         public void SimStep(in InputFrame input, float dt)

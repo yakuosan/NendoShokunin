@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ねんど職人 9種類の型アイコン たたき台（64×64）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  /* 見た目の統一ルール：A 粘土プレート風（UI_SPEC.md） */
+  :root {
+    --plate: #FFF3E2; --clay: #D9A27A; --ink: #3A2A20; --heart: #EE6A73;
+    --missing: #A9A39C; --missing-plate: #E4DED6; --warn: #E5482B; --select: #FFD36A;
+    --plate-shadow: inset 0 3px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(58,42,32,.12), 0 3px 0 rgba(58,42,32,.55), 0 5px 11px rgba(0,0,0,.30);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #2a2522; color: #f3e9dc; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; }
+  header, section { padding: 16px 24px; }
+  section { border-top: 1px solid #4a423c; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  h2 { margin: 0 0 8px; font-size: 18px; }
+  p, li { font-size: 13px; color: #d4c8ba; line-height: 1.65; margin: 0; }
+  table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  th { font-weight: 800; font-size: 12px; color: #cbbfb2; padding: 6px 8px; text-align: center; position: sticky; top: 0; background: #2a2522; }
+  td { padding: 6px 8px; text-align: center; vertical-align: middle; border-top: 1px solid #3d3631; }
+  td.name { text-align: left; font-weight: 800; font-size: 15px; white-space: nowrap; }
+  td.name small { display: block; font-weight: 500; font-size: 11px; color: #b9ad9f; max-width: 220px; white-space: normal; line-height: 1.5; }
+  .bgGrey { background: linear-gradient(#d2d2d2, #8a8a8a); border-radius: 10px; }
+  .bgColor { background: linear-gradient(#9fd0f5 0 50%, #6fae4a 50%); border-radius: 10px; }
+  .bgDark { background: linear-gradient(#585858, #2e2e2e); border-radius: 10px; }
+  .bgWhite { background: #fff; border-radius: 10px; }
+  .cellbox { display: inline-flex; align-items: center; justify-content: center; padding: 8px; }
+
+  /* 板（型の丸）：64px の板の中に、アイコンを 44px で置く */
+  .plate {
+    width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; position: relative;
+    background: var(--plate); border: 4px solid var(--ink); border-radius: 51% 49% 47% 53% / 52% 47% 53% 48%;
+    box-shadow: var(--plate-shadow);
+  }
+  .plate svg { width: 46px; height: 46px; }
+  .plate.big { width: 124px; height: 124px; border-width: 6px; }
+  .plate.big svg { width: 86px; height: 86px; }
+  .plate.sel { background: var(--select); }
+  /* 未所持：薄めの茶の破線＋落ち着いた下地。厚みの影は浅くして、所持している型を主役にする */
+  .plate.missing {
+    background: #D9D1C6; border-style: dashed; border-color: #9E8C7A;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.35), 0 2px 0 rgba(58,42,32,.25);
+  }
+  .plate.missing .q { position: absolute; font-size: 34px; font-weight: 800; color: #6E5E52; line-height: 1; text-shadow: 0 2px 0 rgba(255,255,255,.55); }
+  .plate.big.missing .q { font-size: 64px; }
+  .shadow * { fill: #C9C0B5 !important; stroke: #C9C0B5 !important; }
+
+  /* シルエット（形だけ）：塗りも線も1色にする */
+  .sil *:not([fill="none"]) { fill: #111 !important; }
+  .sil * { stroke: #111 !important; }
+  .sil .hl { display: none; }
+  .shadow .hl { display: none; }
+  .raw svg { display: block; }
+
+  .strip { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 12px; }
+  .strip .lab { font-size: 11px; color: #555; width: 100%; }
+  .ring { position: relative; width: 340px; height: 340px; margin: 6px; touch-action: none; }
+  .ring .plate { position: absolute; margin: -32px 0 0 -32px; transition: transform .18s cubic-bezier(.3,1.7,.5,1); cursor: pointer; }
+  .ring .plate.sel { z-index: 2; }
+  .ring .center {
+    position: absolute; left: 170px; top: 170px; width: 118px; height: 118px; margin: -59px; border-radius: 51% 49% 47% 53% / 52% 47% 53% 48%;
+    background: var(--plate); border: 4px solid var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--ink); font-weight: 800; font-size: 19px; box-shadow: var(--plate-shadow); cursor: pointer; user-select: none;
+    transition: transform .18s cubic-bezier(.3,1.7,.5,1);
+  }
+  .ring .center.hold { box-shadow: inset 0 3px 0 rgba(255,255,255,.7), 0 1px 0 rgba(58,42,32,.55), 0 3px 8px rgba(0,0,0,.25); }
+  .sizes { display: flex; gap: 5px; align-items: flex-end; margin-top: 5px; height: 24px; }
+  .sizes i { display: block; border-radius: 50%; border: 3px solid var(--ink); background: rgba(255,243,226,.8); transition: transform .18s cubic-bezier(.3,1.7,.5,1), background .1s; }
+  .sizes i:nth-child(1) { width: 11px; height: 11px; } .sizes i:nth-child(2) { width: 16px; height: 16px; } .sizes i:nth-child(3) { width: 22px; height: 22px; }
+  .sizes i.on { background: var(--clay); transform: scale(1.15); box-shadow: 0 0 0 2px #fff; }
+  .cost { font-size: 12px; margin-top: 2px; }
+  .ctrl { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ctrl button { font: inherit; font-size: 12px; font-weight: 800; background: #f1e6d8; color: #3a2a20; border: 2px solid #6b5a4c; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .ctrl button.on { background: var(--select); }
+  pre { background: #1d1a18; color: #e8dccd; padding: 10px 12px; border-radius: 8px; font-size: 11px; overflow-x: auto; margin: 4px 0 12px; white-space: pre-wrap; word-break: break-all; }
+  .codehead { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .codehead button { font: inherit; font-size: 12px; font-weight: 800; background: #f1e6d8; color: #3a2a20; border: 2px solid #6b5a4c; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  .flex { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  ul { margin: 4px 0 0 18px; padding: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>9種類の型アイコン たたき台（64×64、A 粘土プレート風）</h1>
+  <p>形（シルエット）だけで見分けられるかを先に確かめるための、たたき台です。色はパレットのとおり、縁取りは 64px の中で 4.5（画面で 64px のとき 4.5px、32px のとき 2.25px）。<br>
+  表の右側は、1色に塗りつぶした「形だけ」の見え方を 64・32・24px で並べています。<br>
+  未所持の見せ方（決定）：<b>隠れた型（ばね・ブーメラン・おとり人形）は「？」だけ</b>（見つける楽しさを残す）。通常の型の未所持は「影＋？」を、切り替えで試せます。</p>
+</header>
+
+<section id="p1">
+  <h2>① 9つを並べた見え方（形だけ／64px と 32px）</h2>
+  <div class="flex">
+    <div class="bgWhite strip" id="silStrip64"><span class="lab">形だけ・64px</span></div>
+    <div class="bgWhite strip" id="silStrip32"><span class="lab">形だけ・32px</span></div>
+  </div>
+  <div class="flex" style="margin-top:10px">
+    <div class="bgGrey strip" id="plateStripGrey"><span class="lab" style="color:#222">灰色の世界の上（所持・64px の板）</span></div>
+    <div class="bgColor strip" id="plateStripColor"><span class="lab" style="color:#222">色が戻った世界の上（所持・64px の板）</span></div>
+  </div>
+</section>
+
+<section id="p2">
+  <h2>② 比較表（所持・未所持2案・形だけ・背景）</h2>
+  <table id="table">
+    <thead><tr>
+      <th>型</th><th>所持（板 124px）</th><th>所持（板 64px）</th><th>通常の型の未所持<br>（影＋？）</th><th>隠れた型の未所持<br>（？のみ）</th>
+      <th>形だけ 64px</th><th>形だけ 32px</th><th>形だけ 24px</th><th>灰色の世界</th><th>色が戻った世界</th><th>暗い所</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section id="p3">
+  <h2>③ 9方向の円形メニュー（未所持の切り替え・こねる大きさの試し）</h2>
+  <div class="ctrl">
+    <button id="mHidden" class="on">隠れた型だけ未所持（？のみ）</button>
+    <button id="mNormal">通常の型も未所持（影＋？）</button>
+    <span style="width:12px"></span>
+    <button id="bGrey" class="on">灰色の世界</button><button id="bColor">色が戻った世界</button>
+    <span style="width:12px"></span>
+    <button id="tryKnead">小 → 中 → 大 を試す</button><button id="resetKnead">小に戻す</button>
+  </div>
+  <div class="flex">
+    <div class="bgGrey" id="ringBox" style="padding:6px"><div class="ring" id="ring"></div></div>
+    <ul style="max-width:420px">
+      <li>まわりの型をクリック（タップ）で選ぶ。未所持は選べない。</li>
+      <li><b>まん中の円を長押し</b>すると、0.6秒で中、1.2秒で大へ、選んでいる型がぷっくりふくらむ（離すと、その大きさで止まる）。</li>
+      <li>まん中の名前の下に、大きさの印「・ ○ ◯」と、使う粘土の量が出る。</li>
+      <li>「通常の型も未所持」にすると、盾とかさが「影＋？」になる（隠れた型は「？」のまま）。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="p4">
+  <h2>④ SVG のコード（たたき台。viewBox 0 0 64 64、色はパレットの値）</h2>
+  <p style="margin-bottom:8px">class="hl" はつや（白い光）。形だけにするときは消す。Unity へは、このSVGを 128px・256px の画像にして入れる予定（T-112）。</p>
+  <div id="codes"></div>
+</section>
+
+<script>
+(() => {
+  const INK = "#3A2A20";
+  const W = 4.5;   // 縁取りの太さ（64 の中で）
+  // 型：上から時計回り（円形メニューの並び）。形の見分けどころ
+  const MOLDS = [
+    { id: "ball", name: "ボール", note: "丸いかたまり。9つの中で、ただ1つの円（少しゆがみ、指の跡のくぼみ）", svg: `
+      <path d="M32 15.5 C 43 15, 51 23, 50.5 33.5 C 50 44, 42.5 51.5, 31.5 51 C 21 50.5, 13.5 43, 14 32.5 C 14.5 22, 22 16, 32 15.5 Z" fill="#D9824F" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>
+      <path d="M36.5 36.5 c 2.5 -1.5, 6 -0.5, 6.5 2.5 c 0.5 3, -2.5 5, -5 4 c -2.5 -1, -3.5 -4.5, -1.5 -6.5 Z" fill="#B8653A"/>
+      <path class="hl" d="M22.5 28 q3 -6 10 -6.5" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/>` },
+    { id: "hammer", name: "ハンマー", note: "T の字。上に横長の大きな頭、下に細い柄", svg: `
+      <rect x="27.5" y="24" width="9" height="34" rx="4.5" fill="#8A5A3A" stroke="${INK}" stroke-width="${W}"/>
+      <rect x="8" y="7" width="48" height="21" rx="10" fill="#C98A5A" stroke="${INK}" stroke-width="${W}"/>
+      <path class="hl" d="M15 14 h10" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".7"/>` },
+    { id: "ladder", name: "はしご", note: "縦の2本と横の3段。すき間（穴）が見分けどころ", svg: `
+      <path d="M18 6 V58 M46 6 V58 M18 18 H46 M18 32 H46 M18 46 H46" stroke="${INK}" stroke-width="${W * 2}" stroke-linecap="round" fill="none"/>
+      <path d="M18 6 V58 M46 6 V58 M18 18 H46 M18 32 H46 M18 46 H46" stroke="#C9A06A" stroke-width="3.5" stroke-linecap="round" fill="none"/>` },
+    { id: "board", name: "板", note: "幅のある平たい板。下に厚みの面が見え、端に釘の点（渡れる板）", svg: `
+      <g transform="rotate(-22 32 32)">
+        <path d="M5 30 Q 5 23, 12 23 L 52 23 Q 59 23, 59 30 L 59 38 Q 59 45, 52 45 L 12 45 Q 5 45, 5 38 Z" fill="#8A5A3A" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>
+        <path d="M5 27 Q 5 18, 12 18 L 52 18 Q 59 18, 59 27 L 59 32 Q 59 39, 52 39 L 12 39 Q 5 39, 5 32 Z" fill="#B98A5E" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>
+        <path class="hl" d="M13 24 h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <path d="M24 33 h18" stroke="#8A5A3A" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <circle cx="12" cy="28.5" r="2.2" fill="${INK}"/><circle cx="52" cy="28.5" r="2.2" fill="${INK}"/>
+      </g>` },
+    { id: "shield", name: "盾", note: "上が平ら、下がとがった五角の形（ボールの円と区別する）", svg: `
+      <path d="M32 5 C 40 8, 50 8, 55 10 C 56 33, 47 48, 32 59 C 17 48, 8 33, 9 10 C 14 8, 24 8, 32 5 Z" fill="#8A96A8" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>
+      <circle cx="32" cy="29" r="7" fill="#5F6B7A" stroke="${INK}" stroke-width="3.5"/>
+      <path class="hl" d="M17 16 q6 -3 12 -3" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>` },
+    { id: "umbrella", name: "かさ", note: "半円の屋根（下が波）と、下の J の持ち手", svg: `
+      <path d="M32 46 V54 q0 6 -6 6 q-5 0 -5 -5" stroke="${INK}" stroke-width="${W + 3}" fill="none" stroke-linecap="round"/>
+      <path d="M32 46 V54 q0 6 -6 6 q-5 0 -5 -5" stroke="#8A5A3A" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M5 36 C 6 18, 18 8, 32 8 C 46 8, 58 18, 59 36 Q 53 31, 46 36 Q 39 31, 32 36 Q 25 31, 18 36 Q 11 31, 5 36 Z" fill="#D96A5A" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>
+      <circle cx="32" cy="7" r="3" fill="${INK}"/>
+      <path class="hl" d="M16 22 q6 -8 14 -9" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>` },
+    { id: "spring", name: "ばね", note: "上下の平たい台と、間の大きなジグザグ（折り返し3回。24px でもすき間が残る）", svg: `
+      <path d="M16 18 L48 29 L16 40 L48 49" stroke="${INK}" stroke-width="${W * 2}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M16 18 L48 29 L16 40 L48 49" stroke="#D9A23A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="10" y="4" width="44" height="9" rx="4.5" fill="#B5532F" stroke="${INK}" stroke-width="${W}"/>
+      <rect x="10" y="51" width="44" height="9" rx="4.5" fill="#B5532F" stroke="${INK}" stroke-width="${W}"/>` },
+    { id: "boomerang", name: "ブーメラン", note: "くの字を斜め 38° に傾けた形（矢印や屋根に見えないように）。中が大きく空いている", svg: `
+      <g transform="rotate(-38 32 34) translate(0 2) scale(.96) translate(1.3 1.3)">
+      <path d="M5 46 C 14 30, 22 18, 32 12 C 42 18, 50 30, 59 46 C 55 53, 48 52, 45 47 C 40 38, 36 31, 32 29 C 28 31, 24 38, 19 47 C 16 52, 9 53, 5 46 Z" fill="#E0B050" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>
+      <path d="M27 18 q5 -3 10 0" stroke="#D96A3A" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </g>` },
+    { id: "decoy", name: "おとり人形", note: "大きな頭と、斜め上へ広げた両手（＼○／）、下の杭", svg: `
+      <path d="M32 44 V61" stroke="${INK}" stroke-width="${W + 3}" stroke-linecap="round"/>
+      <path d="M32 44 V61" stroke="#8A5A3A" stroke-width="3" stroke-linecap="round"/>
+      <path d="M23 36 L8 24 M41 36 L56 24" stroke="${INK}" stroke-width="${W * 2 + 1}" stroke-linecap="round"/>
+      <path d="M23 36 L8 24 M41 36 L56 24" stroke="#D9A27A" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="32" cy="40" rx="11" ry="9" fill="#D9A27A" stroke="${INK}" stroke-width="${W}"/>
+      <circle cx="32" cy="16" r="10" fill="#D9A27A" stroke="${INK}" stroke-width="${W}"/>
+      <path d="M23 31 H41" stroke="#D9533A" stroke-width="5" stroke-linecap="round"/>` },
+  ];
+  const svg = (m, cls = "") => `<svg class="${cls}" viewBox="0 0 64 64" width="64" height="64">${m.svg}</svg>`;
+  const sized = (m, px, cls) => `<svg class="${cls}" viewBox="0 0 64 64" width="${px}" height="${px}">${m.svg}</svg>`;
+  const plate = (m, opts = {}) => {
+    const cls = ["plate", opts.big ? "big" : "", opts.missing ? "missing" : "", opts.sel ? "sel" : ""].join(" ");
+    if (opts.missing === "q") return `<span class="${cls}"><span class="q">？</span></span>`;
+    if (opts.missing) return `<span class="${cls}">${svg(m, "shadow")}<span class="q">？</span></span>`;
+    return `<span class="${cls}">${svg(m)}</span>`;
+  };
+
+  // ① 並べた見え方
+  for (const m of MOLDS) {
+    document.getElementById("silStrip64").insertAdjacentHTML("beforeend", sized(m, 64, "sil"));
+    document.getElementById("silStrip32").insertAdjacentHTML("beforeend", sized(m, 32, "sil"));
+    document.getElementById("plateStripGrey").insertAdjacentHTML("beforeend", plate(m));
+    document.getElementById("plateStripColor").insertAdjacentHTML("beforeend", plate(m));
+  }
+
+  // ② 比較表
+  const tb = document.querySelector("#table tbody");
+  for (const m of MOLDS) {
+    tb.insertAdjacentHTML("beforeend", `<tr>
+      <td class="name">${m.name}<small>${m.note}</small></td>
+      <td><span class="cellbox bgWhite">${plate(m, { big: true })}</span></td>
+      <td><span class="cellbox bgWhite">${plate(m)}</span></td>
+      <td><span class="cellbox bgWhite">${plate(m, { missing: true })}</span></td>
+      <td><span class="cellbox bgWhite">${plate(m, { missing: "q" })}</span></td>
+      <td><span class="cellbox bgWhite raw">${sized(m, 64, "sil")}</span></td>
+      <td><span class="cellbox bgWhite raw">${sized(m, 32, "sil")}</span></td>
+      <td><span class="cellbox bgWhite raw">${sized(m, 24, "sil")}</span></td>
+      <td><span class="cellbox bgGrey">${plate(m)}</span></td>
+      <td><span class="cellbox bgColor">${plate(m)}</span></td>
+      <td><span class="cellbox bgDark">${plate(m)}</span></td>
+    </tr>`);
+  }
+
+  // ③ 円形メニュー：隠れた型は「？」のみ。通常の型の未所持（影＋？）は切り替えで試す
+  const HIDDEN = ["spring", "boomerang", "decoy"];
+  const NORMAL_MISSING = ["shield", "umbrella"];   // 試しに未所持にする通常の型
+  const ringEl = document.getElementById("ring");
+  const ringState = { normalMissing: false, sel: 2, size: 0 };
+  const COST = [20, 40, 60], SIZE_JA = ["小", "中", "大"], GROW = [1.0, 1.16, 1.32];
+  function missingKind(m) {
+    if (HIDDEN.includes(m.id)) return "q";
+    if (ringState.normalMissing && NORMAL_MISSING.includes(m.id)) return true;
+    return false;
+  }
+  function drawRing() {
+    ringEl.innerHTML = "";
+    MOLDS.forEach((m, i) => {
+      const a = (-90 + i * 40) * Math.PI / 180;
+      const x = 170 + Math.cos(a) * 124, y = 170 + Math.sin(a) * 124;
+      const miss = missingKind(m);
+      const sel = i === ringState.sel;
+      const html = plate(m, { missing: miss, sel }).replace('class="plate', `data-i="${i}" style="left:${x}px;top:${y}px;transform:scale(${sel ? GROW[ringState.size] : 1})" class="plate`);
+      ringEl.insertAdjacentHTML("beforeend", html);
+    });
+    const m = MOLDS[ringState.sel];
+    ringEl.insertAdjacentHTML("beforeend", `<div class="center" id="ringCenter" style="transform:scale(${1 + ringState.size * 0.04})">
+      <span>${m.name}</span>
+      <span class="sizes">${[0, 1, 2].map(k => `<i class="${k === ringState.size ? "on" : ""}"></i>`).join("")}</span>
+      <span class="cost">${SIZE_JA[ringState.size]}・粘土 ${COST[ringState.size]}</span></div>`);
+  }
+  function setSize(k) {
+    if (k === ringState.size) return;
+    ringState.size = k;
+    // 選んでいる型と、まん中の円だけを書きかえる（ぷっくりの動きを見せる）
+    const selEl = ringEl.querySelector(`.plate[data-i="${ringState.sel}"]`);
+    selEl.style.transform = `scale(${GROW[k] * 1.08})`;
+    setTimeout(() => { selEl.style.transform = `scale(${GROW[k]})`; }, 140);
+    const c = document.getElementById("ringCenter");
+    c.style.transform = `scale(${1 + k * 0.04 + 0.05})`;
+    setTimeout(() => { c.style.transform = `scale(${1 + k * 0.04})`; }, 140);
+    c.querySelectorAll(".sizes i").forEach((d, j) => d.classList.toggle("on", j === k));
+    c.querySelector(".cost").textContent = `${SIZE_JA[k]}・粘土 ${COST[k]}`;
+  }
+  ringEl.addEventListener("click", e => {
+    const p = e.target.closest(".plate[data-i]"); if (!p) return;
+    const i = +p.dataset.i;
+    if (missingKind(MOLDS[i])) return;   // 未所持は選べない
+    ringState.sel = i; ringState.size = 0; drawRing();
+  });
+  // まん中を長押し：0.6秒で中、1.2秒で大
+  let holdT = null, holdTimer = null;
+  ringEl.addEventListener("pointerdown", e => {
+    const c = e.target.closest("#ringCenter"); if (!c) return;
+    e.preventDefault();
+    c.classList.add("hold");
+    holdT = performance.now(); setSize(0);
+    const tick = () => {
+      const t = (performance.now() - holdT) / 1000;
+      setSize(t >= 1.2 ? 2 : t >= 0.6 ? 1 : 0);
+      if (t < 1.25) holdTimer = requestAnimationFrame(tick);
+    };
+    holdTimer = requestAnimationFrame(tick);
+  });
+  const endHold = () => { if (holdTimer) cancelAnimationFrame(holdTimer); holdTimer = null; document.getElementById("ringCenter")?.classList.remove("hold"); };
+  addEventListener("pointerup", endHold); addEventListener("pointercancel", endHold);
+  // 試しボタン：小 → 中 → 大 を自動で
+  document.getElementById("tryKnead").onclick = () => { setSize(0); setTimeout(() => setSize(1), 600); setTimeout(() => setSize(2), 1200); };
+  document.getElementById("resetKnead").onclick = () => setSize(0);
+  const pair = (a, b, onA, onB) => {
+    const A = document.getElementById(a), B = document.getElementById(b);
+    A.onclick = () => { A.classList.add("on"); B.classList.remove("on"); onA(); };
+    B.onclick = () => { B.classList.add("on"); A.classList.remove("on"); onB(); };
+  };
+  pair("mHidden", "mNormal", () => { ringState.normalMissing = false; drawRing(); }, () => {
+    ringState.normalMissing = true;
+    if (NORMAL_MISSING.includes(MOLDS[ringState.sel].id)) ringState.sel = 2;
+    drawRing();
+  });
+  pair("bGrey", "bColor", () => { document.getElementById("ringBox").className = "bgGrey"; }, () => { document.getElementById("ringBox").className = "bgColor"; });
+  drawRing();
+
+  // ④ コード
+  const codes = document.getElementById("codes");
+  for (const m of MOLDS) {
+    const code = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><!-- ${m.name} -->${m.svg.replace(/\n\s+/g, "\n  ")}\n</svg>`;
+    const id = "code_" + m.id;
+    codes.insertAdjacentHTML("beforeend", `<div class="codehead">${plate(m)}<span>${m.name}（mold_${m.id}.svg）</span><button data-for="${id}">コピー</button></div><pre id="${id}"></pre>`);
+    document.getElementById(id).textContent = code;
+  }
+  codes.addEventListener("click", e => {
+    const b = e.target.closest("button[data-for]"); if (!b) return;
+    navigator.clipboard?.writeText(document.getElementById(b.dataset.for).textContent);
+    b.textContent = "コピーした"; setTimeout(() => b.textContent = "コピー", 1200);
+  });
+})();
+</script>
+<script>
+// 画面写真用：?only=章のid で、その章だけを出す（ほかの章と見出しを隠す）
+(() => {
+  const only = new URLSearchParams(location.search).get("only");
+  if (!only) return;
+  document.querySelector("header").style.display = "none";
+  document.querySelectorAll("section").forEach(s => { s.style.display = s.id === only ? "" : "none"; s.style.borderTop = "0"; });
+})();
+</script>
+</body>
+</html>

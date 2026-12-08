@@ -41,3 +41,6 @@ goal.jump,ジャンプで高台に上ろう,Jump up onto the high ground
 goal.fight,にごり兵をやっつけよう,Defeat the Murk soldier
 goal.exit,門を出て、村のまわりへ,Go through the gate to the village outskirts
 tip.jump.touch,「ジャンプ」：跳ぶ,"Jump": jump
+notice.mold,{0}の型を見つけた！,Found the {0} mold!
+notice.drop,色のしずく　{0}%,Color drop  {0}%
+notice.fountain,色が戻った！　{0}%,Color is back!  {0}%

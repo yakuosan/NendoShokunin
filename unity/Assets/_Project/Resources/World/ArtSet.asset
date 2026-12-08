@@ -61,6 +61,118 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 48cedf15c60584b639b82670ac4ecd67, type: 3}
   - name: Enemy_Nigori
     model: {fileID: 919132149155446097, guid: 4b193f47fa36441d38184a7b3f0888f6, type: 3}
+  - name: Enemy_Dorokko
+    model: {fileID: 919132149155446097, guid: 50509a9e50db54d6396a79c518a8b2d3, type: 3}
+  - name: Enemy_Katabutsu
+    model: {fileID: 919132149155446097, guid: 38ee008de54b0461d954045b66dbce05, type: 3}
+  - name: Enemy_Doronage
+    model: {fileID: 919132149155446097, guid: 09be47e44204f403ea4828d6ebfee81f, type: 3}
+  - name: Enemy_Irosui
+    model: {fileID: 919132149155446097, guid: be870d3d2cd3d42c3a3e4ce869a4803d, type: 3}
+  - name: Boss_Dekahei
+    model: {fileID: 919132149155446097, guid: c673da3e1fee144cf951127215c00666, type: 3}
+  - name: Boss_Wataame
+    model: {fileID: 919132149155446097, guid: 52e61aa451510411cbb0be14f65405e3, type: 3}
+  - name: Boss_Buriki
+    model: {fileID: 919132149155446097, guid: 720bcfa5985e8451d8d42d4c2150fdbc, type: 3}
+  - name: Boss_Raiun
+    model: {fileID: 919132149155446097, guid: f882a1300a3c54a41bac680a42bad5b9, type: 3}
+  - name: Boss_NigoriOu
+    model: {fileID: 919132149155446097, guid: 6e7b72d07b2ba4832b3d89a770eb1f66, type: 3}
+  - name: NPC_Villager
+    model: {fileID: 919132149155446097, guid: ef1aecf6cbeac4768806084faa8fd437, type: 3}
+  - name: NPC_Oyakata
+    model: {fileID: 919132149155446097, guid: 6406f02fb4d044cb093596fd1387d077, type: 3}
+  - name: Tool_Ball_S
+    model: {fileID: 919132149155446097, guid: acda8130e0d724bd8839dd4ee0e2c99e, type: 3}
+  - name: Tool_Ball_M
+    model: {fileID: 919132149155446097, guid: 1cd97bc0052cb44228d120966fab8401, type: 3}
+  - name: Tool_Ball_L
+    model: {fileID: 919132149155446097, guid: 429de670b4f244d779134745f3cc5da3, type: 3}
+  - name: Tool_Ball_Crumbled
+    model: {fileID: 919132149155446097, guid: 95016104045a3461883f47ae430902e3, type: 3}
+  - name: Tool_Hammer_S
+    model: {fileID: 919132149155446097, guid: 273f13148444d47a9bae667b7f624092, type: 3}
+  - name: Tool_Hammer_M
+    model: {fileID: 919132149155446097, guid: 45e192726be5749f6854c0f893ab6b27, type: 3}
+  - name: Tool_Hammer_L
+    model: {fileID: 919132149155446097, guid: c4b53722f746a450d8223c11afc5cdcb, type: 3}
+  - name: Tool_Hammer_Crumbled
+    model: {fileID: 919132149155446097, guid: bc323c69a9abd461696064a0877cc2dc, type: 3}
+  - name: Tool_Shield_S
+    model: {fileID: 919132149155446097, guid: a7a9f1178a4c1442e9bd64a00e5b3a1d, type: 3}
+  - name: Tool_Shield_M
+    model: {fileID: 919132149155446097, guid: 58bc009c5d4cf44b5908e2171dba7573, type: 3}
+  - name: Tool_Shield_L
+    model: {fileID: 919132149155446097, guid: c92cae645b25242cfb9dde12aebdcd98, type: 3}
+  - name: Tool_Shield_Crumbled
+    model: {fileID: 919132149155446097, guid: ed896f79b552d41979394a2dc17168d6, type: 3}
+  - name: Tool_Boomerang_S
+    model: {fileID: 919132149155446097, guid: 3b68b33a713e845419e5785869568ce9, type: 3}
+  - name: Tool_Boomerang_M
+    model: {fileID: 919132149155446097, guid: 31b81b280da194b6aa8121b32208904a, type: 3}
+  - name: Tool_Boomerang_L
+    model: {fileID: 919132149155446097, guid: 64bf3d3be655846a380d359ffafba136, type: 3}
+  - name: Tool_Boomerang_Crumbled
+    model: {fileID: 919132149155446097, guid: 21d3eccfcd1da4a37a09a4a15b3c3f12, type: 3}
+  - name: Tool_Umbrella_S_Closed
+    model: {fileID: 919132149155446097, guid: 12992f869da7a498fae669d41d716946, type: 3}
+  - name: Tool_Umbrella_M_Closed
+    model: {fileID: 919132149155446097, guid: 39e5f335ce160448486778a506798b59, type: 3}
+  - name: Tool_Umbrella_L_Closed
+    model: {fileID: 919132149155446097, guid: 35e3db660c105449d954b9d07ffa91e1, type: 3}
+  - name: Tool_Umbrella_S_Open
+    model: {fileID: 919132149155446097, guid: 7b79a6496d7254f76af7781761cff4ef, type: 3}
+  - name: Tool_Umbrella_M_Open
+    model: {fileID: 919132149155446097, guid: 59c94f939c056487c83cf4724b2355a0, type: 3}
+  - name: Tool_Umbrella_L_Open
+    model: {fileID: 919132149155446097, guid: 838b4facfa00f4cefa4394d8d43ef64a, type: 3}
+  - name: Tool_Umbrella_Crumbled
+    model: {fileID: 919132149155446097, guid: 3472549c9fde9465484e90b5d1274cf2, type: 3}
+  - name: Tool_Spring_S_Held
+    model: {fileID: 919132149155446097, guid: e07e93f810edb486296305f38b17c28f, type: 3}
+  - name: Tool_Spring_M_Held
+    model: {fileID: 919132149155446097, guid: 83851fb7cdbff4c05b8d44eae162aa81, type: 3}
+  - name: Tool_Spring_L_Held
+    model: {fileID: 919132149155446097, guid: 57272ba96f8e540b58ff43f836146668, type: 3}
+  - name: Tool_Spring_S_Placed
+    model: {fileID: 919132149155446097, guid: 7011dbdf02b444bec894ce31c0a90909, type: 3}
+  - name: Tool_Spring_M_Placed
+    model: {fileID: 919132149155446097, guid: 8608c171a7eaf4db3b4e8aabf8ffbc4c, type: 3}
+  - name: Tool_Spring_L_Placed
+    model: {fileID: 919132149155446097, guid: ae141430d68ff4d7486a33a5fa32cf9c, type: 3}
+  - name: Tool_Spring_Crumbled
+    model: {fileID: 919132149155446097, guid: 91c2064805de54f1a8368c46eeee517b, type: 3}
+  - name: Tool_Decoy_S_Held
+    model: {fileID: 919132149155446097, guid: b3418ecf0a2284e25928a2eff2c384f8, type: 3}
+  - name: Tool_Decoy_M_Held
+    model: {fileID: 919132149155446097, guid: 67ac313bb30b04bafaec7e50a20840a5, type: 3}
+  - name: Tool_Decoy_L_Held
+    model: {fileID: 919132149155446097, guid: 2a8ce48e290f146989298464c968bb71, type: 3}
+  - name: Tool_Decoy_S_Placed
+    model: {fileID: 919132149155446097, guid: 0b2fb6f7752984aa98e5911f3366e019, type: 3}
+  - name: Tool_Decoy_M_Placed
+    model: {fileID: 919132149155446097, guid: c269b3fbc8cd04144b12808b8756fb25, type: 3}
+  - name: Tool_Decoy_L_Placed
+    model: {fileID: 919132149155446097, guid: 5e2443281422a4ef09b2420af4ba1d1e, type: 3}
+  - name: Tool_Decoy_Crumbled
+    model: {fileID: 919132149155446097, guid: f77638966af7a4f6e986338a77c9a187, type: 3}
+  - name: Tool_Ladder_S
+    model: {fileID: 919132149155446097, guid: ce8dd3bb5d8444001b56e8a675f722fe, type: 3}
+  - name: Tool_Ladder_M
+    model: {fileID: 919132149155446097, guid: 1520194ac5bcf4fed9f86d331510b7b9, type: 3}
+  - name: Tool_Ladder_L
+    model: {fileID: 919132149155446097, guid: 7e4ade215c77d49cbb8e86885b3aa8d7, type: 3}
+  - name: Tool_Ladder_Crumbled
+    model: {fileID: 919132149155446097, guid: 3de38ecaa86874a40a1b88c62773fd66, type: 3}
+  - name: Tool_Board_S
+    model: {fileID: 919132149155446097, guid: 36a554cd91d4d422e9c1e6cacf3126a7, type: 3}
+  - name: Tool_Board_M
+    model: {fileID: 919132149155446097, guid: f47bf6c09222b4bccaae556f8add701c, type: 3}
+  - name: Tool_Board_L
+    model: {fileID: 919132149155446097, guid: fe77ced8ed9934a7b9bf4a2ec1df817b, type: 3}
+  - name: Tool_Board_Crumbled
+    model: {fileID: 919132149155446097, guid: c0162954d49cd42d1aa824fe45c3d35b, type: 3}
   terrain: {fileID: 2100000, guid: 2815862b20bca4bbe80cdbdc22d8b129, type: 2}
   water: {fileID: 2100000, guid: edb8bbb2b42274d40bd93b8af85ba99f, type: 2}
   grass: {fileID: 2100000, guid: 8b61f98be0bfa4f5da0f40536e892d7f, type: 2}

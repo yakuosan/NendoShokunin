@@ -1,7 +1,7 @@
 {
     "name": "Nendo.Editor",
     "rootNamespace": "Nendo.EditorTools",
-    "references": ["Nendo.Core", "Nendo.Game", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+    "references": ["Nendo.Core", "Nendo.Game", "Unity.TextMeshPro", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

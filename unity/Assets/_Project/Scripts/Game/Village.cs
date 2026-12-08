@@ -12,6 +12,8 @@ namespace Nendo.Game
     public static class Village
     {
         public const float Half = 30f;          // 60×60m
+        /// <summary>読み込みの範囲（T-111）。</summary>
+        public static readonly Nendo.Core.RegionRules.Area Area = new Nendo.Core.RegionRules.Area("0", -Half, Half, -Half, Half);
         public const float PathHalf = 11f;      // 歩ける道の幅の半分
         public const float FenceZ = -12f;       // 壊す柵
         public const float TerraceZ = 6f;       // 高台の手前の石垣

@@ -33,8 +33,12 @@ namespace Nendo.Game
             foreach (var h in FindObjectsOfType<PlayerHealth>()) if (h.gameObject.scene == gameObject.scene) player = h.transform;
             look = transform.childCount > 0 ? transform.GetChild(0) : null;
             SimLoop.Instance?.Register(this);
+            started = true;
         }
 
+        // 地方をしまって出し直したとき（T-111）も、また動く
+        bool started;
+        void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
         public void SimStep(in InputFrame input, float dt)
@@ -118,8 +122,12 @@ namespace Nendo.Game
         {
             foreach (var h in FindObjectsOfType<PlayerHealth>()) if (h.gameObject.scene == gameObject.scene) player = h.transform;
             SimLoop.Instance?.Register(this);
+            started = true;
         }
 
+        // 地方をしまって出し直したとき（T-111）も、また動く
+        bool started;
+        void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
         public void SimStep(in InputFrame input, float dt)
@@ -175,8 +183,12 @@ namespace Nendo.Game
         {
             foreach (var h in FindObjectsOfType<PlayerHealth>()) if (h.gameObject.scene == gameObject.scene) player = h;
             SimLoop.Instance?.Register(this);
+            started = true;
         }
 
+        // 地方をしまって出し直したとき（T-111）も、また動く
+        bool started;
+        void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
         public void SimStep(in InputFrame input, float dt)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Nendo.Core;
 using Nendo.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -16,7 +17,31 @@ namespace Nendo.EditorTools
         public const string VillageScene = "Assets/_Project/Scenes/Village.unity";
         const string ArtSetPath = LookDev.WorldDir + "/ArtSet.asset";
         static readonly string[] Models = { "House", "Tree_Cards", "Tree_Cards_B", "Fence", "Crate", "Barrel", "Rock", "ClayPuddle", "ClaySpring", "Bridge", "Cliff_A", "Cliff_B", "Waterfall", "StonePedestal", "ColorFountain", "Well",
-            "JellyBlock", "CookieSteps", "ToyBlocks", "ClockTower", "CloudPlatform", "SkyRock", "BasaltColumns", "Enemy_Nigori" };
+            "JellyBlock", "CookieSteps", "ToyBlocks", "ClockTower", "CloudPlatform", "SkyRock", "BasaltColumns", "Enemy_Nigori",
+            "Enemy_Dorokko", "Enemy_Katabutsu", "Enemy_Doronage", "Enemy_Irosui", "Boss_Dekahei", "Boss_Wataame", "Boss_Buriki",
+            "Boss_Raiun", "Boss_NigoriOu", "NPC_Villager", "NPC_Oyakata" };
+
+        /// <summary>粘土の道具 9 種（tools/blender/clay_tools.py）。道具ごとに、並べる形の名前（小・中・大・崩れかけ）。</summary>
+        static readonly (string tool, string[] forms)[] ToolForms =
+        {
+            ("Ball", new[] { "" }), ("Hammer", new[] { "" }), ("Shield", new[] { "" }), ("Boomerang", new[] { "" }),
+            ("Umbrella", new[] { "_Closed", "_Open" }), ("Spring", new[] { "_Held", "_Placed" }), ("Decoy", new[] { "_Held", "_Placed" }),
+            ("Ladder", new[] { "" }), ("Board", new[] { "" }),
+        };
+
+        static List<string> ToolNames(string tool, string[] forms)
+        {
+            var list = new List<string>();
+            foreach (var f in forms) foreach (var s in new[] { "S", "M", "L" }) list.Add($"Tool_{tool}_{s}{f}");
+            list.Add($"Tool_{tool}_Crumbled");
+            return list;
+        }
+
+        static IEnumerable<string> AllModels()
+        {
+            foreach (var m in Models) yield return m;
+            foreach (var (tool, forms) in ToolForms) foreach (var n in ToolNames(tool, forms)) yield return n;
+        }
 
         public static void Run()
         {
@@ -95,6 +120,19 @@ namespace Nendo.EditorTools
             hero.transform.position = new Vector3(lx, wallFoot.y, cz + 12.6f);
             hero.transform.rotation = Quaternion.identity;
             Shot(new Vector3(-3f, 3.2f, cz + 5.5f), new Vector3(2f, 1.8f, cz + 13f), "_g");
+            // T-110：泉の番人でか兵（腕が地面に刺さった姿、広がる波、肩に立てかけたはしご）
+            if (R1.Boss != null)
+            {
+                var bp = R1.Boss.transform.position;
+                R1.Boss.Preview(BossState.Stuck, 1.0f, 7.5f);
+                PlacedTool.SpawnAt(root, "ladder", 1, bp + new Vector3(0, 0, -BossDekahei.BodySize.z * 0.5f), Vector3.forward);
+                hero.transform.position = bp + new Vector3(0.3f, BossDekahei.BodyHeight, -0.6f);
+                hero.transform.rotation = Quaternion.Euler(0, 180, 0);
+                Shot(bp + new Vector3(-9f, 5.5f, -11f), bp + new Vector3(0, 2.0f, -1f), "_w");
+                R1.Boss.Preview(BossState.Windup, 0.8f, -1f);
+                hero.transform.position = bp + new Vector3(2.5f, 0, -8f);
+                Shot(bp + new Vector3(6f, 3.0f, -14f), bp + new Vector3(0, 2.5f, 0), "_x");
+            }
             // 世界の物の確かめ：色の泉、石の台、村の家と井戸
             var fz = Region1.World(Region1.Fountain);
             Shot(fz + new Vector3(3.5f, 2.3f, -4.5f), fz + new Vector3(0, 1.0f, 0), "_i");
@@ -130,6 +168,125 @@ namespace Nendo.EditorTools
             Shot(new Vector3(300f, 9f, -24f), new Vector3(300f, 2.5f, 0), "_n");
             Shot(new Vector3(287f, 3.5f, -11f), new Vector3(290f, 1.6f, 0), "_o");
             Shot(new Vector3(313f, 3.5f, -11f), new Vector3(310f, 1.8f, 0), "_p");
+            // キャラクター（骨はまだない）を、ほかの物と離して並べて描く：手前の列は敵と住人、奥の列はボス
+            color.Restore("cast", new Vector3(400f, 0, 0), 60f, instant: true);
+            color.Push();
+            var floor2 = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor2.transform.SetParent(gal, false);
+            floor2.transform.position = new Vector3(400f, 0, 0);
+            floor2.transform.localScale = new Vector3(6, 1, 4);
+            floor2.GetComponent<Renderer>().sharedMaterial = art.stone;
+            string[] small = { "Enemy_Nigori", "Enemy_Dorokko", "Enemy_Katabutsu", "Enemy_Doronage", "Enemy_Irosui", "NPC_Villager", "NPC_Oyakata" };
+            for (int i = 0; i < small.Length; i++)
+                art.Place(small[i], gal, new Vector3(391f + i * 3f, small[i] == "Enemy_Irosui" ? 0.8f : 0f, -10f), 180f);
+            string[] bosses = { "Boss_Dekahei", "Boss_Wataame", "Boss_Buriki", "Boss_Raiun", "Boss_NigoriOu" };
+            for (int i = 0; i < bosses.Length; i++)
+                art.Place(bosses[i], gal, new Vector3(388f + i * 6f, bosses[i] == "Boss_Raiun" ? 2.0f : 0f, 2f), 180f);
+            Shot(new Vector3(400f, 1.7f, -20f), new Vector3(400f, 0.8f, -10f), "_q");
+            Shot(new Vector3(400f, 4.0f, -16f), new Vector3(400f, 2.7f, 2f), "_r");
+            // T-109：敵の動き（左から うろうろ・追う・ため・攻撃・すき・ぺたん）。奥はにごり兵、手前はどろっこ
+            foreach (Transform c in gal) if (c.name.StartsWith("Enemy_") || c.name.StartsWith("NPC_")) c.gameObject.SetActive(false);
+            var poses = new[] { (EnemyState.Wander, 0f, 0.3f), (EnemyState.Chase, 0f, 0.55f), (EnemyState.Windup, 0.5f, 0f),
+                                (EnemyState.Attack, 0.12f, 0f), (EnemyState.Recover, 0.4f, 0f), (EnemyState.Dying, 0.3f, 0f) };
+            for (int i = 0; i < poses.Length; i++)
+            {
+                var n = Enemy.Spawn(gal, new Vector3(393f + i * 2.8f, 0, -9f), "nigori");
+                n.transform.rotation = Quaternion.Euler(0, 200, 0);
+                n.Preview(poses[i].Item1, poses[i].Item2, poses[i].Item3);
+                var d = Enemy.Spawn(gal, new Vector3(394.2f + i * 2.4f, 0, -12f), "dorokko");
+                d.transform.rotation = Quaternion.Euler(0, 200, 0);
+                d.Preview(poses[i].Item1, poses[i].Item2, poses[i].Item3);
+            }
+            Shot(new Vector3(400.2f, 3.0f, -21.5f), new Vector3(400.2f, 0.5f, -10.5f), "_v");
+            // 粘土の道具：小さな道具は 1 行に 1 種（左から 小・中・大・崩れかけ）、はしごと板は別の場所
+            color.Restore("tools", new Vector3(500f, 0, 0), 60f, instant: true);
+            color.Restore("tools2", new Vector3(590f, 0, 0), 70f, instant: true);   // はしごと板、ゲームの中の道具
+            color.Push();
+            for (int k = 0; k < 2; k++)
+            {
+                var fl = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                fl.transform.SetParent(gal, false);
+                fl.transform.position = new Vector3(k == 0 ? 500f : 560f, 0, 0);
+                fl.transform.localScale = new Vector3(4, 1, 4);
+                fl.GetComponent<Renderer>().sharedMaterial = art.stone;
+            }
+            int row = 0;
+            foreach (var (tool, forms) in ToolForms)
+            {
+                bool big = tool == "Ladder" || tool == "Board";
+                var names = ToolNames(tool, forms);
+                for (int i = 0; i < names.Count; i++)
+                {
+                    Vector3 at = big
+                        ? new Vector3(548f + i * 2.4f, 0, tool == "Board" ? -5f : 2f)
+                        : new Vector3(494f + i * 1.9f, 0, -12f + row * 2.6f);
+                    var go = art.Place(names[i], gal, at, 180f);
+                    if (go == null) continue;
+                    // 手に持つ物は原点が握る位置なので、いちばん下を床にそろえて並べる
+                    var b = new Bounds(at, Vector3.zero);
+                    foreach (var r in go.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                    go.transform.position += Vector3.up * (0f - b.min.y);
+                }
+                if (!big) row++;
+            }
+            var heroRef = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            heroRef.transform.SetParent(gal, false);
+            heroRef.transform.position = new Vector3(491.5f, 0.6f, -12f);
+            heroRef.transform.localScale = new Vector3(0.7f, 1.2f, 0.7f);
+            heroRef.GetComponent<Renderer>().sharedMaterial = Greybox.Grey(0.7f);
+            var heroRef2 = Object.Instantiate(heroRef, gal);
+            heroRef2.transform.position = new Vector3(545.5f, 0.6f, 2f);
+            Shot(new Vector3(500.5f, 5.5f, -20f), new Vector3(500.5f, 0.2f, -5.5f), "_s");
+            Shot(new Vector3(552f, 3.2f, -15f), new Vector3(552f, 1.3f, -1f), "_t");
+            // ゲームの中の道具：手前は持つ形（中、柄を立てて）、まん中は置いた形、奥は崩れかけ（消える前の 10 秒）
+            var fl3 = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            fl3.transform.SetParent(gal, false);
+            fl3.transform.position = new Vector3(620f, 0, 0);
+            fl3.transform.localScale = new Vector3(4, 1, 4);
+            fl3.GetComponent<Renderer>().sharedMaterial = art.stone;
+            string[] types = { "ball", "hammer", "shield", "boomerang", "umbrella", "spring", "decoy", "ladder", "board" };
+            for (int i = 0; i < types.Length; i++)
+            {
+                var piv = new GameObject("Held_" + types[i]).transform;
+                piv.SetParent(gal, false);
+                piv.position = new Vector3(612f + i * 1.9f, 0.05f, -8f);
+                piv.rotation = Quaternion.Euler(0, 180, 0);
+                ToolVisual.Dress(piv, types[i], 1, 1.05f);
+                var bb = new Bounds(piv.position, Vector3.zero);
+                foreach (var r in piv.GetComponentsInChildren<Renderer>()) bb.Encapsulate(r.bounds);
+                piv.position += Vector3.up * (0f - bb.min.y);
+            }
+            for (int s = 0; s < 3; s++)
+                for (int c = 0; c < 2; c++)
+                {
+                    float z = c == 0 ? -2f : 4f;
+                    var a = PlacedTool.SpawnAt(gal, "ladder", s, new Vector3(610f + s * 1.6f, 0, z), Vector3.forward);
+                    var sp = PlacedTool.SpawnAt(gal, "spring", s, new Vector3(617f + s * 1.6f, 0, z - 0.5f), Vector3.forward);
+                    var bd = PlacedTool.SpawnAt(gal, "board", s, new Vector3(623.5f + s * 1.8f, 0.08f, z - 0.5f), Vector3.forward);
+                    if (c == 1) { a.Crumble(); sp.Crumble(); bd.Crumble(); }
+                }
+            var heroRef3 = Object.Instantiate(heroRef, gal);
+            heroRef3.transform.position = new Vector3(609.5f, 0.6f, -8f);
+            Shot(new Vector3(619f, 5.0f, -17f), new Vector3(619f, 0.8f, -1f), "_u");
+            // T-118：フォント（M PLUS Rounded 1c）で日本語が出るか。中は Medium、太字は ExtraBold にこげ茶の縁取り
+            var med = Resources.Load<TMPro.TMP_FontAsset>("Fonts/Rounded_Medium SDF");
+            var bold = Resources.Load<TMPro.TMP_FontAsset>("Fonts/Rounded_ExtraBold SDF");
+            void Label(string s, TMPro.TMP_FontAsset f, Vector3 at, float size, bool outline)
+            {
+                var go = new GameObject("Label");
+                go.transform.SetParent(gal, false);
+                go.transform.position = at;
+                var t = go.AddComponent<TMPro.TextMeshPro>();
+                t.font = f; t.text = s; t.fontSize = size; t.alignment = TMPro.TextAlignmentOptions.Center;
+                t.rectTransform.sizeDelta = new Vector2(24f, 2f); t.enableWordWrapping = false;
+                t.color = outline ? Color.white : new Color(0.227f, 0.165f, 0.125f);
+                if (outline) { t.fontMaterial.EnableKeyword("OUTLINE_ON"); t.outlineColor = new Color32(0x3A, 0x2A, 0x20, 255); t.outlineWidth = 0.3f; }
+                t.ForceMeshUpdate();
+            }
+            Label("ねんど職人　こねる・使う・ジャンプ", med, new Vector3(500f, 2.6f, -18f), 7f, false);
+            Label("はしごの型を見つけた！　45%", bold, new Vector3(500f, 1.6f, -18f), 7f, false);
+            Label("100　+20　にごり兵", bold, new Vector3(500f, 0.5f, -18f), 9f, true);
+            Shot(new Vector3(500f, 1.6f, -25f), new Vector3(500f, 1.6f, -18f), "_y");
             Debug.Log($"[VillageSetup] captured props {L.PropTriangles} tris, terrain {L.Terrain.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3} tris");
         }
 
@@ -138,7 +295,7 @@ namespace Nendo.EditorTools
             var set = AssetDatabase.LoadAssetAtPath<ArtSet>(ArtSetPath);
             if (set == null) { set = ScriptableObject.CreateInstance<ArtSet>(); AssetDatabase.CreateAsset(set, ArtSetPath); }
             set.models = new List<ArtSet.Entry>();
-            foreach (var m in Models)
+            foreach (var m in AllModels())
             {
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Art/Models/{m}.fbx");
                 if (go != null) set.models.Add(new ArtSet.Entry { name = m, model = go });

@@ -25,8 +25,12 @@ namespace Nendo.Game
         {
             if (Player == null) Player = FindObjectOfType<PlayerClay>();
             SimLoop.Instance?.Register(this);
+            started = true;
         }
 
+        // 地方をしまって出し直したとき（T-111）も、また動く
+        bool started;
+        void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
         public void SimStep(in InputFrame input, float dt)

@@ -12,7 +12,7 @@ namespace Nendo.UI
     /// スマホの操作（T-008、R-UX-02, 10、設計 4）。
     /// 左半分：触れた所が中心になるスティック。右半分：なぞって見回す。
     /// 右下：使う・こねる・ジャンプ。右上：メニュー。こねるを押したまま指をすべらせると型を選ぶ。
-    /// 文字は日本語のフォントを入れるまで（T-118）、形のしるしで表す。
+    /// 見た目は HUD のモックと同じ粘土の板とアイコン（T-112）。メニューのボタンは HUD が出す。
     /// </summary>
     public class TouchControls : MonoBehaviour
     {
@@ -98,12 +98,50 @@ namespace Nendo.UI
             UpdateVisuals(held);
         }
 
+        // ------------------------------------------------------------ 見た目（T-112：モックの粘土の板とアイコン）
+        class Btn { public TouchZone Zone; public RectTransform Root; public Image Plate, Icon; public Image[] Dots; public GameObject Mark; public float Diameter; }
+        readonly List<Btn> btns = new List<Btn>();
+        RectTransform stickHint;
+        bool walked;
+        public PlayerKnead Knead;
+        public PlayerClay Clay;
+
         void UpdateVisuals(int held)
         {
-            foreach (var kv in buttonImages)
+            if (Knead == null) Knead = FindObjectOfType<PlayerKnead>();
+            if (Clay == null) Clay = FindObjectOfType<PlayerClay>();
+            bool kneading = Knead != null && Knead.Logic != null && Knead.Logic.Active;
+            var tool = Knead != null ? Knead.Held : null;
+            bool noClay = Clay != null && Clay.Gauge != null && !Clay.Gauge.CanAfford(0);
+            foreach (var b in btns)
             {
-                bool on = (held & (int)TouchLayout.ToButton(kv.Key)) != 0;
-                kv.Value.color = on ? new Color(1f, 0.92f, 0.77f, 0.95f) : new Color(1f, 0.98f, 0.95f, 0.8f);
+                bool on = (held & (int)TouchLayout.ToButton(b.Zone)) != 0;
+                // こねている間は、ほかのボタンを完全に隠す（押し間違いを防ぐ）
+                bool hide = kneading && b.Zone != TouchZone.Knead;
+                b.Root.gameObject.SetActive(!hide);
+                b.Root.localScale = Vector3.one * (on ? 0.96f : 1f);
+                b.Root.anchoredPosition = b.Root.anchoredPosition;
+                var c = on ? new Color(0.9f, 0.9f, 0.9f, 1f) : Color.white;
+                if (b.Zone == TouchZone.Use)
+                {
+                    bool has = tool != null;
+                    b.Plate.sprite = UiKit.S(has ? "plate_round_use" : "plate_round_empty");
+                    c.a = has ? 1f : 0.45f;
+                    b.Icon.gameObject.SetActive(has);
+                    if (has) b.Icon.sprite = UiKit.S("mold_" + tool.type);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        b.Dots[i].gameObject.SetActive(has);
+                        b.Dots[i].sprite = UiKit.S(has && i == tool.size ? "dot_on" : "dot_off");
+                    }
+                }
+                if (b.Zone == TouchZone.Knead)
+                {
+                    b.Plate.sprite = UiKit.S(on ? "plate_round_sel" : "plate_round");
+                    b.Mark.SetActive(noClay);   // 粘土が足りない：右上に「！」、アイコンは灰色
+                    b.Icon.color = noClay ? new Color(0.6f, 0.6f, 0.6f, 0.6f) : Color.white;
+                }
+                b.Plate.color = c;
             }
             Finger stick = null;
             foreach (var f in fingers.Values) if (f.Zone == TouchZone.Stick) { stick = f; break; }
@@ -114,43 +152,69 @@ namespace Nendo.UI
                 stickBase.anchoredPosition = stick.Start * s;
                 var d = (stick.Last - stick.Start) * s;
                 stickKnob.anchoredPosition = Vector2.ClampMagnitude(d, TouchLayout.StickRadius);
+                if (d.magnitude > 20f) walked = true;
             }
+            // スティックの点線の輪は、一度歩くまでだけ出す
+            stickHint.gameObject.SetActive(!walked && stick == null);
         }
 
-        // ------------------------------------------------------------ 見た目
         void BuildCanvas()
         {
-            var go = new GameObject("TouchCanvas");
-            go.transform.SetParent(transform, false);
-            canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100;
-            var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(TouchLayout.RefW, TouchLayout.RefH);
-            scaler.matchWidthOrHeight = 1f; // 高さに合わせる（TouchLayout と同じ）
+            canvas = UiKit.MakeCanvas(transform, "TouchCanvas", 100);
+            var root = canvas.transform;
             EnsureSprites();
-
             foreach (var b in TouchLayout.Buttons)
             {
-                var img = MakeImage(go.transform, b.Zone.ToString(), circle, new Vector2(1, 0));
-                img.rectTransform.anchoredPosition = new Vector2(-b.FromRight, b.FromBottom);
-                img.rectTransform.sizeDelta = new Vector2(b.Diameter, b.Diameter);
-                var edge = MakeImage(img.transform, "Edge", ring, new Vector2(0.5f, 0.5f));
-                edge.rectTransform.sizeDelta = new Vector2(b.Diameter, b.Diameter);
-                edge.color = new Color(0.65f, 0.47f, 0.35f, 0.9f);
-                AddMark(img.transform, b.Zone, b.Diameter);
-                buttonImages[b.Zone] = img;
+                if (b.Zone == TouchZone.Menu) continue;   // メニューは HUD が右上に出す（同じ場所）
+                var g = UiKit.Group(root, b.Zone.ToString(), new Vector2(1, 0), new Vector2(-b.FromRight, b.FromBottom));
+                var btn = new Btn { Zone = b.Zone, Root = g, Diameter = b.Diameter };
+                btn.Plate = UiKit.Round(g, "Plate", b.Zone == TouchZone.Use ? "plate_round_use" : "plate_round", Vector2.zero, b.Diameter);
+                string icon = b.Zone == TouchZone.Knead ? "ui_knead" : b.Zone == TouchZone.Jump ? "ui_jump" : "mold_hammer";
+                float iy = b.Zone == TouchZone.Use ? b.Diameter * 0.2f : b.Diameter * 0.1f;
+                btn.Icon = UiKit.Img(g, "Icon", icon, new Vector2(0, iy), Vector2.one * b.Diameter * (b.Zone == TouchZone.Use ? 0.5f : 0.52f));
+                string key = b.Zone == TouchZone.Use ? "button.use" : b.Zone == TouchZone.Knead ? "button.knead" : "button.jump";
+                var label = UiKit.Text(g, "Label", Tune.T(key), 28, UiKit.Ink);
+                label.alignment = TMPro.TextAlignmentOptions.Center;
+                label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                label.rectTransform.sizeDelta = new Vector2(b.Diameter * 0.74f, 40);   // 板の内側に収める（長い言葉は小さくする）
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 18;
+                label.fontSizeMax = 28;
+                label.rectTransform.anchoredPosition = new Vector2(0, b.Zone == TouchZone.Use ? -b.Diameter * 0.07f : -b.Diameter * 0.24f);
+                if (b.Zone == TouchZone.Use)
+                {
+                    btn.Dots = new Image[3];
+                    float[] d = { 18, 26, 35 };
+                    float x = -(d[0] + d[1] + d[2] + 12) * 0.5f;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        x += d[i] * 0.5f;
+                        float k = d[i] / 100f;
+                        btn.Dots[i] = UiKit.Img(g, "Dot" + i, "dot_off", new Vector2(x, -b.Diameter * 0.36f + d[i] * 0.5f - 4 * k), Vector2.one * 128 * k);
+                        x += d[i] * 0.5f + 6;
+                    }
+                }
+                if (b.Zone == TouchZone.Knead)
+                {
+                    var m = UiKit.Img(g, "Mark", "ui_warn", new Vector2(b.Diameter * 0.36f, b.Diameter * 0.36f), Vector2.one * 56);
+                    btn.Mark = m.gameObject;
+                    m.gameObject.SetActive(false);
+                }
+                btns.Add(btn);
+                buttonImages[b.Zone] = btn.Plate;
             }
 
-            var sb = MakeImage(go.transform, "StickBase", ring, new Vector2(0, 0));
+            var hint = UiKit.Img(root, "StickHint", "stick_hint", Vector2.zero, Vector2.one * 190);
+            hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(0, 0);
+            hint.rectTransform.anchoredPosition = new Vector2(330, 260);
+            stickHint = hint.rectTransform;
+
+            var sb = MakeImage(root, "StickBase", ring, new Vector2(0, 0));
             sb.color = new Color(1, 0.98f, 0.95f, 0.7f);
             stickBase = sb.rectTransform;
             stickBase.sizeDelta = Vector2.one * TouchLayout.StickRadius * 2.4f;
-            var knob = MakeImage(stickBase, "Knob", circle, new Vector2(0.5f, 0.5f));
-            knob.color = new Color(1, 0.98f, 0.95f, 0.85f);
+            var knob = UiKit.Img(stickBase, "Knob", "plate_round", Vector2.zero, Vector2.one * 128f);
             stickKnob = knob.rectTransform;
-            stickKnob.sizeDelta = Vector2.one * 110f;
             stickBase.gameObject.SetActive(false);
         }
 
@@ -165,44 +229,6 @@ namespace Nendo.UI
             rt.anchorMin = rt.anchorMax = anchor;
             rt.pivot = new Vector2(0.5f, 0.5f);
             return img;
-        }
-
-        /// <summary>ボタンのしるし（使う＝こぶし、こねる＝うず、ジャンプ＝上向き、メニュー＝3本線）。</summary>
-        static void AddMark(Transform parent, TouchZone z, float d)
-        {
-            var ink = new Color(0.29f, 0.23f, 0.19f, 0.9f);
-            switch (z)
-            {
-                case TouchZone.Use:
-                    Dot(parent, Vector2.zero, d * 0.36f, ink);
-                    break;
-                case TouchZone.Knead:
-                    var r = MakeImage(parent, "Swirl", ring, new Vector2(0.5f, 0.5f));
-                    r.rectTransform.sizeDelta = Vector2.one * d * 0.5f;
-                    r.color = ink;
-                    Dot(parent, Vector2.zero, d * 0.14f, ink);
-                    break;
-                case TouchZone.Jump:
-                    for (int i = 0; i < 3; i++) Dot(parent, new Vector2(0, -d * 0.18f + i * d * 0.16f), d * (0.26f - i * 0.07f), ink);
-                    break;
-                case TouchZone.Menu:
-                    for (int i = -1; i <= 1; i++)
-                    {
-                        var bar = MakeImage(parent, "Bar", null, new Vector2(0.5f, 0.5f));
-                        bar.rectTransform.sizeDelta = new Vector2(d * 0.42f, d * 0.07f);
-                        bar.rectTransform.anchoredPosition = new Vector2(0, i * d * 0.16f);
-                        bar.color = ink;
-                    }
-                    break;
-            }
-        }
-
-        static void Dot(Transform parent, Vector2 pos, float size, Color c)
-        {
-            var dot = MakeImage(parent, "Dot", circle, new Vector2(0.5f, 0.5f));
-            dot.rectTransform.sizeDelta = Vector2.one * size;
-            dot.rectTransform.anchoredPosition = pos;
-            dot.color = c;
         }
 
         internal static void EnsureSprites()

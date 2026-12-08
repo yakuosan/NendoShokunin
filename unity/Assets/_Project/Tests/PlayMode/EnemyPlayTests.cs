@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace Nendo.Tests
 {
-    /// <summary>T-013：仮のにごり兵が、灰色の部屋で設計どおりに動くか。</summary>
+    /// <summary>T-013、T-109：にごり兵とどろっこが、灰色の部屋で設計どおりに動くか。</summary>
     public class EnemyPlayTests
     {
         static int runId;
@@ -113,6 +113,79 @@ namespace Nendo.Tests
                 maxBusy = Mathf.Max(maxBusy, busy);
             }
             Assert.AreEqual(2, maxBusy);
+            SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest] // T-109：どろっこの群れ（4体）は、にごり兵より速く寄ってきて、体当たりが当たる。同時に攻撃するのは2体まで
+        public IEnumerator DorokkoSwarm_RushesAndHits()
+        {
+            Make(500);
+            var es = Enemy.SpawnSwarm(root, new Vector3(0, 0.05f, 0), 4);
+            yield return null;
+            float maxSpeed = 0;
+            int maxBusy = 0;
+            while (loop.StepOnce())
+            {
+                int busy = 0;
+                foreach (var e in es)
+                {
+                    var s = e.Brain.State;
+                    if (s == EnemyState.Windup || s == EnemyState.Attack || s == EnemyState.Recover) busy++;
+                    if (s == EnemyState.Chase)
+                    {
+                        var v = e.GetComponent<Rigidbody>().velocity;
+                        maxSpeed = Mathf.Max(maxSpeed, new Vector2(v.x, v.z).magnitude);
+                    }
+                }
+                maxBusy = Mathf.Max(maxBusy, busy);
+            }
+            Assert.Greater(maxSpeed, Tune.Data.Enemy("nigori").speed + 0.3f, "にごり兵より速い");
+            Assert.LessOrEqual(maxSpeed, Tune.Data.Enemy("dorokko").speed + 0.05f);
+            Assert.LessOrEqual(maxBusy, 2);
+            int landed = 0;
+            foreach (var e in es) landed += e.AttacksLanded;
+            Assert.GreaterOrEqual(landed, 1, "低い体当たりでも主人公に当たる");
+            SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest] // R-COMBAT-07：形で見分けられる。にごり兵は背の高い人の形（1.1m 以上）、どろっこは小さなかたまり（0.8m 以下）
+        public IEnumerator Shapes_TellApart()
+        {
+            Make(10);
+            var n = Enemy.Spawn(root, new Vector3(-3, 0.05f, 0), "nigori");
+            var d = Enemy.Spawn(root, new Vector3(3, 0.05f, 0), "dorokko");
+            yield return null;
+            Assert.IsNotNull(n.Model, "にごり兵は粘土のモデル");
+            Assert.IsNotNull(d.Model, "どろっこは粘土のモデル");
+            Assert.AreEqual("Enemy_Nigori", n.Model.name);
+            Assert.AreEqual("Enemy_Dorokko", d.Model.name);
+            float Height(Enemy e)
+            {
+                var b = new Bounds(e.transform.position, Vector3.zero);
+                foreach (var r in e.Model.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                return b.size.y;
+            }
+            Assert.GreaterOrEqual(Height(n), 1.1f);
+            Assert.LessOrEqual(Height(d), 0.8f);
+            Assert.Less(d.GetComponent<CapsuleCollider>().height, n.GetComponent<CapsuleCollider>().height);
+            SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest] // どろっこは 1回で倒れ、粘土 5 を落とす
+        public IEnumerator Dorokko_OneHit_Drops5()
+        {
+            Make(300, 30, 30, 2);
+            var e = Enemy.Spawn(root, new Vector3(0, 0.05f, -8.6f), "dorokko");
+            var knead = player.GetComponent<PlayerKnead>();
+            yield return null;
+            knead.Equip(new ToolInstance("hammer", 0, 5));
+            while (loop.StepOnce()) { }
+            yield return null;
+            Assert.IsTrue(e == null, "粘土になって消えた");
+            int left = 0;
+            foreach (var p in Object.FindObjectsOfType<ClayPuddle>())
+                if (p.gameObject.scene == scene) left += p.Logic.Amount;
+            Assert.AreEqual(Tune.Data.Enemy("dorokko").clayDrop, left + player.GetComponent<PlayerClay>().Gauge.Amount);
             SceneManager.UnloadSceneAsync(scene);
         }
     }

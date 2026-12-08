@@ -1,5 +1,7 @@
+using System.IO;
 using NUnit.Framework;
 using Nendo.Core;
+using UnityEngine;
 
 namespace Nendo.Tests
 {
@@ -93,6 +95,30 @@ namespace Nendo.Tests
             Assert.AreEqual(1, clay);
             Assert.AreEqual(EnemyState.Dead, b.State);
             Assert.AreEqual(0, tk.InUse);
+        }
+
+        [Test] // T-109、設計 6.2：にごり兵とどろっこの数値は表（tuning.json）のとおり
+        public void NigoriAndDorokko_NumbersFromTable()
+        {
+            var t = JsonUtility.FromJson<Tuning>(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/tuning.json")));
+            var n = t.Enemy("nigori");
+            Assert.AreEqual((3, 2.5f, 1.6f, 1, 10), (n.hp, n.speed, n.attackRange, n.damage, n.clayDrop));
+            var d = t.Enemy("dorokko");
+            Assert.AreEqual((1, 3.5f, 1, 5), (d.hp, d.speed, d.damage, d.clayDrop));
+            Assert.Greater(d.speed, n.speed, "どろっこは、にごり兵より速い");
+            Assert.AreEqual(0.6f, d.windupSeconds, 1e-6f, "どろっこにも 0.6秒のため");
+        }
+
+        [Test] // どろっこは体力 1：1回当たるとつぶれ始める
+        public void Dorokko_OneHitSquashes()
+        {
+            var b = new EnemyBrain(new EnemyTuning
+            {
+                id = "dorokko", hp = 1, speed = 3.5f, attackRange = 1.0f, damage = 1, clayDrop = 5,
+                windupSeconds = 0.6f, recoverSeconds = 0.8f, noticeRange = 10, giveUpRange = 16
+            });
+            Assert.IsTrue(b.TakeHit(1, null));
+            Assert.AreEqual(EnemyState.Dying, b.State);
         }
     }
 }

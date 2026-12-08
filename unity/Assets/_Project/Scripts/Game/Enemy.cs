@@ -12,8 +12,10 @@ namespace Nendo.Game
     }
 
     /// <summary>
-    /// 敵（T-013 は仮の箱のにごり兵）。動きは EnemyBrain（設計 6.1）。
-    /// 攻撃の前に「ため」で体が明るく光ってふくらむ。倒すと、ぺたんとつぶれて粘土だまりになる。
+    /// 敵（T-109：にごり兵、どろっこ）。動きは EnemyBrain（設計 6.1）。
+    /// 見た目は粘土のモデル（Enemy_Nigori／Enemy_Dorokko、骨はない）を、状態に合わせて傾け・つぶし・光らせて動かす：
+    /// うろうろ／追う（にごり兵はよたよた歩く、どろっこはぴょんぴょん跳ねる）、ため（体が光ってふくらむ）、攻撃（踏み込む／体当たり）、
+    /// すき（ぐったりする）、ぺたんとつぶれて灰色の粘土に戻る。モデルがないとき（ArtSet がない）は仮の箱。
     /// </summary>
     public class Enemy : MonoBehaviour, ISimulated, ITargetable
     {
@@ -21,8 +23,10 @@ namespace Nendo.Game
         public EnemyBrain Brain { get; private set; }
         public int AttacksLanded { get; private set; }
         public bool Alive => Brain != null && Brain.Alive;
-        public Vector3 AimPoint => transform.position + Vector3.up * 0.7f;
-        public Vector3 MarkerPoint => transform.position + Vector3.up * 1.75f;
+        public Vector3 AimPoint => transform.position + Vector3.up * (Small ? 0.3f : 0.7f);
+        public Vector3 MarkerPoint => transform.position + Vector3.up * (Small ? 1.0f : 1.75f);
+        /// <summary>小さな敵（どろっこ）。当たりの大きさと、攻撃の高さが変わる。</summary>
+        public bool Small => Kind == "dorokko";
         public static System.Action<Enemy> OnDefeated;
 
         EnemyTuning t;
@@ -59,6 +63,19 @@ namespace Nendo.Game
             return e;
         }
 
+        /// <summary>どろっこの群れ（設計 6.2：3〜5体）。center のまわりに、決まった並びで置く。</summary>
+        public static List<Enemy> SpawnSwarm(Transform parent, Vector3 center, int count, string kind = "dorokko")
+        {
+            var list = new List<Enemy>();
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i * 360f / count + 20f) * Mathf.Deg2Rad;
+                float r = 1.2f + 0.3f * (i % 2);
+                list.Add(Spawn(parent, center + new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r), kind));
+            }
+            return list;
+        }
+
         void Awake()
         {
             t = Tune.Data.Enemy(Kind);
@@ -67,18 +84,24 @@ namespace Nendo.Game
             body.constraints = RigidbodyConstraints.FreezeRotation;
             body.mass = 2f;
             var cap = gameObject.AddComponent<CapsuleCollider>();
-            cap.height = 1.3f;
-            cap.radius = 0.4f;
-            cap.center = new Vector3(0, 0.65f, 0);
+            cap.height = Small ? 0.6f : 1.3f;
+            cap.radius = Small ? 0.3f : 0.4f;
+            cap.center = new Vector3(0, cap.height * 0.5f, 0);
             BuildVisual();
         }
 
-        void OnEnable() => Targets.Add(this);
+        bool started;
+        void OnEnable()
+        {
+            if (Brain == null || Alive) Targets.Add(this);
+            if (started) SimLoop.Instance?.Register(this);   // 地方をしまって出し直したとき（T-111）も、また動く
+        }
         void Start()
         {
             var p = FindPlayerInScene();
             if (p) player = p.transform;
             SimLoop.Instance?.Register(this);
+            started = true;
         }
         void OnDisable()
         {
@@ -132,7 +155,7 @@ namespace Nendo.Game
                     facing = dir;
                     break;
                 case EnemyState.Attack:
-                    want = facing * t.speed * 1.5f; // 少し踏み込む
+                    want = facing * t.speed * (Small ? 2.2f : 1.5f); // にごり兵は少し踏み込む、どろっこは体当たり
                     break;
             }
             if (Brain.AttackFiresNow) TryHitPlayer();
@@ -146,7 +169,7 @@ namespace Nendo.Game
 
         void TryHitPlayer()
         {
-            var center = transform.position + Vector3.up * 0.8f + facing * (t.attackRange * 0.6f);
+            var center = transform.position + Vector3.up * (Small ? 0.5f : 0.8f) + facing * (t.attackRange * 0.6f);
             var hits = new Collider[8];
             int n = gameObject.scene.GetPhysicsScene().OverlapSphere(center, t.attackRange * 0.6f, hits, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
@@ -186,16 +209,51 @@ namespace Nendo.Game
 
         // ------------------------------------------------------------ 見た目（結果には関わらない）
         float flash;
+        Transform model;
+        Renderer[] bodyRenderers;
+        MaterialPropertyBlock mpb;
+        float walk;              // 歩いた距離（歩く・跳ねる動きの位相）
+        Vector3 lastPos;
+
+        public static string ModelName(string kind) => kind == "dorokko" ? "Enemy_Dorokko" : "Enemy_Nigori";
+        /// <summary>見た目の部品（テストで形を確かめる）。モデルがないときは null。</summary>
+        public Transform Model => model;
 
         void BuildVisual()
         {
             visual = new GameObject("Visual").transform;
             visual.SetParent(transform, false);
+            lastPos = transform.position;
+            var prefab = ArtSet.Load()?.Model(ModelName(Kind));
+            if (prefab != null)
+            {
+                var go = Instantiate(prefab, visual, false);
+                go.name = ModelName(Kind);
+                foreach (var c in go.GetComponentsInChildren<Collider>()) DestroyImmediate(c);
+                if (Kind == "practice") go.transform.localScale = Vector3.one * 0.9f;   // 練習用は少し小さい
+                model = go.transform;
+                // 体（目以外）だけを、ためで光らせる。目（clay__ffffff）はいつも光る
+                var list = new List<Renderer>();
+                mpb = new MaterialPropertyBlock();
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                {
+                    if (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("clay__ffffff"))
+                    {
+                        mpb.Clear();
+                        mpb.SetColor("_EmissionColor", new Color(1f, 0.83f, 0.42f) * 1.4f);
+                        r.SetPropertyBlock(mpb);
+                    }
+                    else list.Add(r);
+                }
+                bodyRenderers = list.ToArray();
+                return;
+            }
             var bodyCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(bodyCube.GetComponent<Collider>());
             bodyCube.transform.SetParent(visual, false);
-            bodyCube.transform.localPosition = new Vector3(0, 0.65f, 0);
-            bodyCube.transform.localScale = new Vector3(0.85f, 1.3f, 0.85f);
+            float h = Small ? 0.6f : 1.3f;
+            bodyCube.transform.localPosition = new Vector3(0, h * 0.5f, 0);
+            bodyCube.transform.localScale = new Vector3(Small ? 0.6f : 0.85f, h, Small ? 0.6f : 0.85f);
             bodyMat = Greybox.Grey(0.5f);
             baseColor = Kind == "practice" ? new Color(0.62f, 0.6f, 0.68f) : new Color(0.44f, 0.42f, 0.5f);
             bodyMat.color = baseColor;
@@ -205,7 +263,7 @@ namespace Nendo.Game
                 var eye = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Destroy(eye.GetComponent<Collider>());
                 eye.transform.SetParent(visual, false);
-                eye.transform.localPosition = new Vector3(s * 0.17f, 1.05f, 0.43f);
+                eye.transform.localPosition = new Vector3(s * 0.17f, h * 0.8f, Small ? 0.31f : 0.43f);
                 eye.transform.localScale = new Vector3(0.14f, 0.08f, 0.04f);
                 var em = Greybox.Grey(1f);
                 em.color = new Color(1f, 0.83f, 0.42f);
@@ -213,30 +271,121 @@ namespace Nendo.Game
             }
         }
 
-        void Update()
+        void Update() => RefreshVisual();
+
+        /// <summary>確かめの絵（エディター）用：Awake が呼ばれない所でも、決まった状態の姿にする。</summary>
+        public void Preview(EnemyState state, float stateTime, float walkDistance)
+        {
+            if (Brain == null) Awake();
+            Brain.ForceStateForPreview(state, stateTime);
+            walk = walkDistance;
+            lastPos = transform.position;
+            RefreshVisual();
+        }
+
+        void RefreshVisual()
         {
             if (Brain == null || visual == null) return;
             flash = Mathf.Max(0, flash - Time.unscaledDeltaTime * 4f);
-            Vector3 scale = Vector3.one;
-            Color c = baseColor;
+            var moved = transform.position - lastPos;
+            moved.y = 0;
+            lastPos = transform.position;
+            walk += moved.magnitude;
+            float st = Brain.StateTime;
+            Vector3 scale = Vector3.one, pos = Vector3.zero;
+            float pitch = 0, roll = 0, glow = 0, grey = 0;
             switch (Brain.State)
             {
-                case EnemyState.Windup:
-                    float k = Mathf.Clamp01(Brain.StateTime / t.windupSeconds);
-                    c = Color.Lerp(baseColor, new Color(0.95f, 0.9f, 1f), k);   // ため：明るく光る
-                    scale = new Vector3(1f + 0.15f * k, 1f - 0.1f * k, 1f + 0.15f * k);
+                case EnemyState.Wander:
+                case EnemyState.Chase:
+                case EnemyState.Wait:
+                    if (Small)
+                    {
+                        // ぴょんぴょん跳ねる：0.9m ごとに1回。着地でつぶれる
+                        float ph = walk / 0.9f % 1f;
+                        float hop = Mathf.Sin(ph * Mathf.PI);
+                        pos.y = hop * 0.3f;
+                        float squash = Mathf.Clamp01(1f - hop * 3f) * 0.25f;
+                        scale = new Vector3(1f + squash, 1f - squash + hop * 0.1f, 1f + squash);
+                        pitch = (hop - 0.5f) * -10f;
+                    }
+                    else
+                    {
+                        // よたよた歩く：左右に揺れて、上下にはずむ
+                        float ph = walk / 0.7f * Mathf.PI;
+                        pos.y = Mathf.Abs(Mathf.Sin(ph)) * 0.05f;
+                        roll = Mathf.Sin(ph) * 6f;
+                        pitch = Brain.State == EnemyState.Chase ? 8f : 2f;
+                    }
+                    float breathe = Mathf.Sin(Time.time * 2.2f + transform.position.x) * 0.02f;
+                    scale += new Vector3(breathe, -breathe, breathe);
                     break;
+                case EnemyState.Windup:
+                {
+                    float k = Mathf.Clamp01(st / t.windupSeconds);
+                    glow = k;                                                       // ため：体が光る
+                    float d = Small ? 0.3f : 0.12f;                                 // どろっこは深くかがむ
+                    scale = new Vector3(1f + 0.15f * k, 1f - d * k, 1f + 0.15f * k);
+                    pitch = -14f * k;                                               // のけぞる
+                    pos.x = Mathf.Sin(st * 70f) * 0.015f * k;                        // ぷるぷる
+                    break;
+                }
                 case EnemyState.Attack:
-                    scale = new Vector3(0.9f, 1.15f, 1.1f);
+                {
+                    float k = Mathf.Clamp01(st / EnemyBrain.AttackSeconds);
+                    glow = 1f - k;
+                    if (Small)
+                    {
+                        pos.y = Mathf.Sin(k * Mathf.PI) * 0.4f;                     // 体当たり：前へ飛びこむ
+                        scale = new Vector3(0.85f, 1.1f, 1.3f);
+                        pitch = 25f;
+                    }
+                    else
+                    {
+                        pitch = Mathf.Lerp(-14f, 32f, Mathf.SmoothStep(0, 1, k * 1.6f)); // こん棒をふり下ろす
+                        scale = new Vector3(0.95f, 1.1f, 1.08f);
+                    }
+                    break;
+                }
+                case EnemyState.Recover:
+                {
+                    // すき：ぐったりと前にたれ、ゆっくり揺れる
+                    float k = Mathf.Clamp01(st / 0.2f);
+                    pitch = (Small ? 5f : 18f) * k;
+                    roll = Mathf.Sin(st * 5f) * 7f * k;
+                    scale = new Vector3(1f + 0.06f * k, 1f - 0.1f * k, 1f + 0.06f * k);
+                    break;
+                }
+                case EnemyState.Stagger:
+                    pos.x = Mathf.Sin(st * 60f) * 0.06f * (1f - st / EnemyBrain.StaggerSeconds);
+                    pitch = -10f;
                     break;
                 case EnemyState.Dying:
-                    float d = Mathf.Clamp01(Brain.StateTime / EnemyBrain.DyingSeconds);
+                {
+                    float d = Mathf.Clamp01(st / EnemyBrain.DyingSeconds);
                     scale = new Vector3(1f + 0.8f * d, Mathf.Lerp(1f, 0.08f, d), 1f + 0.8f * d); // ぺたん
+                    grey = d;                                                       // 灰色の粘土に戻る
                     break;
+                }
             }
+            visual.localPosition = pos;
+            visual.localRotation = Quaternion.Euler(pitch, 0, roll);
+            visual.localScale = scale;
+            if (model != null)
+            {
+                var e = new Color(0.95f, 0.9f, 1f) * (glow * 0.9f) + Color.white * (flash * 0.6f);
+                foreach (var r in bodyRenderers)
+                {
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetColor("_EmissionColor", e);
+                    mpb.SetFloat("_Grey", grey);
+                    r.SetPropertyBlock(mpb);
+                }
+                return;
+            }
+            Color c = Color.Lerp(baseColor, new Color(0.95f, 0.9f, 1f), glow);
             if (flash > 0) c = Color.Lerp(c, Color.white, flash * 0.7f);
             bodyMat.color = c;
-            visual.localScale = scale;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -107,6 +107,9 @@ namespace Nendo.Core
         }
 
         void Go(EnemyState s) { State = s; StateTime = 0; }
+
+        /// <summary>確かめの絵だけで使う：状態と経った時間を決める（ゲームの中では呼ばない）。</summary>
+        public void ForceStateForPreview(EnemyState s, float stateTime) { State = s; StateTime = stateTime; }
     }
 
     /// <summary>同時に攻撃できる数（設計 6.1：2体まで）。</summary>
