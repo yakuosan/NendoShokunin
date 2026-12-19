@@ -28,7 +28,7 @@ tip.move,WASD：移動　マウス：見回す,WASD: Move   Mouse: Look
 tip.move.touch,左側を動かして移動　右側をなぞって見回す,Drag left side to move   Swipe right side to look
 tip.use,左クリック：使う（敵は自動で狙う）,Left click: Use (auto-aims at enemies)
 tip.use.touch,「使う」：道具を使う（敵は自動で狙う）,"Use": use your tool (auto-aims)
-tip.knead,右クリックを押したまま動かして型を選ぶ　押し続けると大きく　離すと完成,Hold right click and move to pick a mold. Keep holding to grow it. Release to make it.
+tip.knead,数字キー：その型をすぐ作る　右クリック長押し：大きさを変えて作る,Number keys: make that mold right away. Hold right click: choose the size
 tip.knead.touch,「こねる」を押したまま指をすべらせて型を選ぶ　離すと完成,Hold "Knead" and slide to pick a mold. Release to make it.
 tip.jump,Space：ジャンプ,Space: Jump
 goal.fountain,色の泉を取り戻そう,Bring back the Color Spring
@@ -44,3 +44,84 @@ tip.jump.touch,「ジャンプ」：跳ぶ,"Jump": jump
 notice.mold,{0}の型を見つけた！,Found the {0} mold!
 notice.drop,色のしずく　{0}%,Color drop  {0}%
 notice.fountain,色が戻った！　{0}%,Color is back!  {0}%
+# 村人の会話（T-113）。talk.村人.話題.ページ。「|」で行を分ける（1ページ3行まで）
+talk.name.oyakata,親方,Master
+talk.name.villager,村人,Villager
+talk.oyakata.scoop.1,おう、見習い。|まずは足もとの粘土だまりで|粘土をすくってみな。,Hey there\, apprentice.|First\, scoop up some clay|from the puddle by your feet.
+talk.oyakata.tools.1,道具は使うと崩れる。|崩れたら、また こねればいい。,Tools crumble as you use them.|When they do\, just knead a new one.
+talk.oyakata.tools.2,こねる時間が長いほど|大きくて強い道具になるぞ。,The longer you knead\,|the bigger and stronger it gets.
+talk.oyakata.fountain.1,門の外は、にごり団に|色を吸われて灰色だ。,Outside the gate\, the Murk Gang|has drained the color away.
+talk.oyakata.fountain.2,崖の上の色の泉を|取り戻してくれ！,Win back the color fountain|on top of the cliff!
+talk.oyakata.thanks.1,村のまわりに色が戻った！|さすが、わしの弟子だ。,Color is back around the village!|That's my apprentice.
+talk.oyakata.thanks.2,ほかの地方にも|色の泉があるはずだ。,There must be color fountains|in the other lands\, too.
+talk.well.target.1,的にボールを当てると、|いい音がするんだよ。,Hit the target with a ball|and it makes a lovely sound.
+talk.well.guard.1,崖の上に、色の泉があるよ。|でも、でっかい にごり兵が|守っているんだ…,There's a color fountain up the cliff.|But a giant Murk soldier|is guarding it...
+talk.well.green.1,井戸の水まで|きらきらしてきたよ！,Even the well water|is sparkling now!
+talk.gate.ladder_where.1,門の先の崖は高いよ。|川の向こうで、はしごの型を|見たって話だ。,The cliff past the gate is tall.|Someone saw a ladder mold|across the river.
+talk.gate.ladder_use.1,はしごは、崖に向かって置くと|立てかけられるよ。,Place a ladder facing the cliff|and it leans right up against it.
+talk.gate.green.1,見て！|草が緑にもどったよ！,Look!|The grass is green again!
+talk.river.river.1,川は深いから、橋を渡ってね。|落ちても、粘土の泉で|起き上がれるけど。,The river is deep\, so use the bridge.|If you fall in\, you'll get back up|at a clay spring\, though.
+talk.river.river.2,滝の裏で、何かが|はねる音がするんだ…,I keep hearing something bounce|behind the waterfall...
+talk.river.boss.1,でか兵が地面をたたいたら、|腕が刺さって動けなくなる。,When the giant slams the ground\,|its arms get stuck.
+talk.river.boss.2,そのすきに はしごで頭に登って、|ハンマーで3回たたくんだ！,Climb onto its head with a ladder|and hit it 3 times with a hammer!
+talk.river.thanks.1,ありがとう！|川の水も きれいになったよ。,Thank you!|The river runs clear again.
+# タイトル・メニュー・地図・記録・設定（T-115）
+menu.close,閉じる,Close
+menu.back,戻る,Back
+confirm.new.q,はじめから遊びますか？,Start a new game?
+confirm.new.warn,今までの記録は消えます,Your saved progress will be lost
+confirm.cancel,やめる,Cancel
+records.color,色の割合,Color
+records.molds,見つけた型,Molds found
+records.enemies,倒した敵,Enemies defeated
+records.tools,作った道具,Tools made
+records.drops,色のしずく,Color drops
+ending.title,島に色が戻った！,Color is back on the island!
+ending.sub,にごり王をたおして、灰色の島はもとどおり。おつかれさま！,You beat the Murk King and the gray is gone. Well done!
+ending.time,遊んだ時間,Play time
+ending.perfect,100%！ 島の色をぜんぶ取り戻した,100%! You brought back every color
+hint.king.minions,にごり兵をみんな倒そう,Defeat all the Murk Soldiers
+hint.king.down,王が倒れこんだ！ ハンマー（2）で,The King is down! Use the hammer (2)
+hint.king.moat,泥の堀は、板（4）を置いて渡ろう,Place a board (4) to cross the mud moat
+hint.king.pant,息切れしている！ 島へ渡ってハンマー（2）で,He's out of breath! Cross over and hammer (2)
+hint.king.sky,王が下りてきた！ 風とかさで塔の上から、ボール（1）を,The King came down! Ride the wind up a tower and throw a ball (1)
+settings.lang,言語,Language
+settings.lang.ja,日本語,日本語
+settings.lang.en,English,English
+settings.bgm,BGM,Music
+settings.se,効果音,Sound
+settings.look,視点の速さ,Camera speed
+settings.quality,画質,Quality
+settings.quality.auto,自動,Auto
+settings.quality.high,高,High
+settings.quality.low,低,Low
+settings.tips,説明,Tips
+settings.tips.button,もう一度見る,Show again
+settings.tips.done,説明をもう一度出します,The tips will show again
+credits.font,フォント,Font
+credits.font.v,M PLUS Rounded 1c（SIL OFL 1.1）,M PLUS Rounded 1c (SIL OFL 1.1)
+credits.se,効果音,Sound effects
+credits.bgm,BGM,Music
+credits.pending,（決まったら入れる）,(to be added)
+credits.models,3Dモデル,3D models
+credits.models.v,オリジナル（Blender で制作）,Original (made in Blender)
+region.0,村,Village
+region.1,村のまわり,Village Outskirts
+region.2,お菓子の丘,Candy Hills
+region.3,おもちゃの町,Toy Town
+region.4,雲の上,Above the Clouds
+region.5,火山,Volcano
+# 次の手の案内（操作の改善）
+notice.noclay,粘土が足りない,Not enough clay
+hint.dekahei.climb,腕が刺さった！ はしご（3）で肩に登ろう,Its arms are stuck! Climb up with a ladder (3)
+hint.dekahei.hit,頭をハンマー（2）で3回たたこう,Hit its head 3 times with the hammer (2)
+hint.wataame.mouth,口が開いた！ ボール（1）を投げよう,Its mouth is open! Throw a ball (1)
+hint.buriki.key,目を回している！ 背中をハンマー（2）で,It's dizzy! Hammer (2) the key on its back
+hint.cliff,崖は、はしご（3）を立てかけて登れる,Lean a ladder (3) on the cliff to climb it
+hint.river,チョコの川は、板（4）を置いて渡ろう,Place a board (4) to cross the chocolate river
+hint.lava,溶岩の川は、板（4）を置いて渡ろう,Place a board (4) to cross the lava river
+hint.katabutsu,盾で防がれた！ 横か後ろから（大きいハンマーなら盾を割れる）,Blocked by the shield! Hit from the side or back (a big hammer breaks it)
+hint.irosui,色を吸われる！ 離れるか、ボール（1）で落とそう,It's draining color! Move away or knock it down with a ball (1)
+hint.wind,風の中でジャンプして、かさ（6）を開こう,Jump in the wind and open the umbrella (6)
+hint.raiun.climb,雷雲が下りてきた！ 風とかさで塔の上へ,The storm cloud came down! Ride the wind up a tower
+hint.raiun.throw,雲のまん中へ、ボール（1）を投げよう,Throw a ball (1) at the cloud's center

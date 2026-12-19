@@ -24,11 +24,17 @@ namespace Nendo.Core
         public const float WaitDistance = 3.0f;    // SPEC-QUESTION: Q010 順番を待つ距離（仕様にない。仮の値）
         const float Eps = 1e-4f;                   // 0.02秒を足し合わせたときの小さな誤差を吸収する
 
-        public EnemyBrain(EnemyTuning tuning)
+        readonly float attackSeconds;
+
+        public EnemyBrain(EnemyTuning tuning, float attackSeconds = AttackSeconds)
         {
             t = tuning;
             Hp = t.hp;
+            this.attackSeconds = attackSeconds;
         }
+
+        /// <summary>このステップで攻撃が終わった（いろすいの「吸う」の終わり。T-206）。</summary>
+        public bool AttackEndsNow { get; private set; }
 
         /// <summary>この状態の中で、攻撃が当たる瞬間か（1回だけ true）。</summary>
         public bool AttackFiresNow { get; private set; }
@@ -41,6 +47,7 @@ namespace Nendo.Core
         public void Step(float dt, float distToPlayer, Func<bool> requestToken, Action releaseToken)
         {
             AttackFiresNow = false;
+            AttackEndsNow = false;
             BecameClayNow = false;
             StateTime += dt;
             switch (State)
@@ -62,7 +69,7 @@ namespace Nendo.Core
                     if (StateTime + Eps >= t.windupSeconds) { Go(EnemyState.Attack); AttackFiresNow = true; }
                     break;
                 case EnemyState.Attack:
-                    if (StateTime + Eps >= AttackSeconds) Go(EnemyState.Recover);
+                    if (StateTime + Eps >= attackSeconds) { AttackEndsNow = true; Go(EnemyState.Recover); }
                     break;
                 case EnemyState.Recover:
                     if (StateTime + Eps >= t.recoverSeconds) { Release(releaseToken); Go(EnemyState.Chase); }

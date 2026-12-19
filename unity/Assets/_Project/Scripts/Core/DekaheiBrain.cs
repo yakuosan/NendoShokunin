@@ -18,7 +18,7 @@ namespace Nendo.Core
         public const float StandSeconds = 2.0f;
         public const float WindupSeconds = 1.0f;
         public const float SlamSeconds = 0.3f;
-        public const float StuckSeconds = 5.0f;
+        public const float StuckSeconds = 8.0f;   // 操作の改善：はしごを立てて登り、ハンマーを作って叩く時間（5秒 → 8秒）
         public const float PullOutSeconds = 0.8f;
         public const float DyingSeconds = 1.5f;
         public const float WaveSpeed = 6f;            // m/秒

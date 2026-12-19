@@ -2,15 +2,31 @@
 
 Decompression Fallback を使わない（unityroom の決まり）ので、.gz のファイルに
 Content-Encoding: gzip を付けて返す。unityroom と同じ条件で確かめられる。
-使い方：python3 tools/serve.py [フォルダ] [ポート]
+使い方：python3 tools/serve.py [--lan] [フォルダ] [ポート]
+  --lan を付けると、同じ Wi-Fi のスマホからも開ける（付けなければ、この機械の中からだけ）。
 """
 import http.server
 import mimetypes
 import os
+import socket
 import sys
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else "build/webgl"
-PORT = int(os.environ.get("PORT") or (sys.argv[2] if len(sys.argv) > 2 else 8123))
+LAN = "--lan" in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != "--lan"]
+ROOT = ARGS[0] if len(ARGS) > 0 else "build/webgl"
+PORT = int(os.environ.get("PORT") or (ARGS[1] if len(ARGS) > 1 else 8123))
+
+
+def lan_ip():
+    """同じ Wi-Fi から見た、この機械のアドレス（外へは何も送らない）。"""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
 
 TYPES = {".wasm": "application/wasm", ".js": "application/javascript", ".data": "application/octet-stream"}
 
@@ -47,4 +63,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"http://localhost:{PORT}/  ({ROOT})")
-    http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    if LAN:
+        print(f"スマホから：http://{lan_ip()}:{PORT}/fit.html  （同じ Wi-Fi のときだけ。止めるときは Ctrl+C）")
+    http.server.ThreadingHTTPServer(("0.0.0.0" if LAN else "127.0.0.1", PORT), Handler).serve_forever()

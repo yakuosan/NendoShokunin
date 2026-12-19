@@ -53,5 +53,19 @@ namespace Nendo.Tests
             Assert.Less(a, 45f, "低い方の角度");
             Assert.AreEqual(45f, AutoAimRules.ThrowAngleFor(v, 100f, g));
         }
+
+        [NUnit.Framework.Test] // T-201：高さの差も入れて投げる角度。同じ高さなら前と同じ、高い所はもっと上へ
+        public void ThrowAngleTo_IncludesHeight()
+        {
+            float flat = AutoAimRules.ThrowAngleFor(14f, 10f, 9.81f);
+            NUnit.Framework.Assert.AreEqual(flat, AutoAimRules.ThrowAngleTo(14f, 10f, 0f, 9.81f), 0.01f);
+            float up = AutoAimRules.ThrowAngleTo(14f, 10f, 2f, 9.81f);
+            NUnit.Framework.Assert.Greater(up, flat);
+            // その角度で投げると、10m 先で 2m 上を通る
+            double a = up * System.Math.PI / 180.0, t = 10.0 / (14.0 * System.Math.Cos(a));
+            double y = 14.0 * System.Math.Sin(a) * t - 0.5 * 9.81 * t * t;
+            NUnit.Framework.Assert.AreEqual(2.0, y, 0.01);
+            NUnit.Framework.Assert.AreEqual(45f, AutoAimRules.ThrowAngleTo(5f, 30f, 0f, 9.81f), "届かないときは 45°");
+        }
     }
 }

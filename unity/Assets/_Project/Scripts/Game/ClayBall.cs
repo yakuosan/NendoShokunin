@@ -61,8 +61,14 @@ namespace Nendo.Game
             int back = clay != null ? clay.Gauge.ReturnOnBreak(size) : 0;
             // 地面の上に粘土だまりを作る
             var ps = gameObject.scene.GetPhysicsScene();
-            if (back > 0 && ps.Raycast(at + Vector3.up * 2f, Vector3.down, out var g, 6f, ~0, QueryTriggerInteraction.Ignore))
+            // 敵（空を飛ぶいろすいなど）の上ではなく、その下の地面に（T-206）
+            var from = at + Vector3.up * 2f;
+            for (int i = 0; back > 0 && i < 4 && ps.Raycast(from, Vector3.down, out var g, 12f, ~0, QueryTriggerInteraction.Ignore); i++)
+            {
+                if (g.collider.GetComponentInParent<IHittable>() != null) { from = g.point + Vector3.down * 0.05f; continue; }
                 ClayPuddle.Spawn(transform.parent, g.point + Vector3.up * 0.02f, clay, back, true);
+                break;
+            }
             Destroy(gameObject);
         }
     }

@@ -26,6 +26,9 @@ namespace Nendo.Core
         /// <summary>このステップで復活する瞬間か（1回だけ true）。</summary>
         public bool RespawnNow { get; private set; }
 
+        /// <summary>続きから遊ぶとき、保存したハートの数にする（1〜最大）。</summary>
+        public void SetHearts(int n) => Hearts = Math.Max(1, Math.Min(t.hearts, n));
+
         public PlayerHealthLogic(PlayerTuning tuning)
         {
             t = tuning;

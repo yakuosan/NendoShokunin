@@ -49,10 +49,16 @@ def main(out):
     os.makedirs(out, exist_ok=True)
     icons = {}
     icons.update(molds())
-    icons.update(ui_icons(["heart", "knead", "jump", "menu", "warn", "flag", "drop", "save", "fountainOn", "close", "molds", "pie"]))
+    icons.update(ui_icons(["heart", "knead", "jump", "menu", "warn", "flag", "drop", "save", "fountainOn", "close", "molds", "pie",
+                             # T-115：メニュー・地図・記録・設定
+                             "back", "here", "fountainOff", "spring", "springHere", "enemy", "tool", "map", "record",
+                             "gear", "home", "fog", "lang", "music", "sound", "eye", "quality", "replay"]))
     icons["ui_heart_empty"] = f'<path d="M32 56 C 9 40, 5 27, 9 18 C 14 7, 28 8, 32 18 C 36 8, 50 7, 55 18 C 59 27, 55 40, 32 56 Z" fill="rgba(255,243,226,.55)" stroke="{INK}" stroke-width="4.5" stroke-linejoin="round"/>'
     icons["ui_blob"] = f'<path d="M8 38 C 2 22, 20 9, 34 15 C 50 7, 64 25, 54 38 C 50 54, 14 56, 8 38 Z" transform="translate(-1 -2)" fill="#C98A5E" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/><path d="M16 24 q5 -6 12 -5" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>'
     icons["ui_crack"] = f'<path d="M14 6 L 24 21 L 18 29 L 29 43 L 25 50 M51 59 L 43 46 L 50 38 L 44 31" stroke="{INK}" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    # 吹き出しの続きの印と、しっぽ（T-113。モックの部品カタログと同じ形）
+    icons["ui_more"] = f'<path d="M10 22 H54 L32 50 Z" fill="{INK}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+    icons["bubble_tail"] = f'<path d="M6 0 L 58 0 L 14 58 Z" fill="{PLATE}" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/><path d="M2 2 H 62" stroke="{PLATE}" stroke-width="10"/>'
     icons["ui_star"] = f'<path d="M32 2 L 38 24 L 60 32 L 38 40 L 32 62 L 26 40 L 4 32 L 26 24 Z" fill="#FFD36A" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
     # 板（CSS で描く）：名前 → (幅, 高さ, CSS)
     plates = {
@@ -64,6 +70,16 @@ def main(out):
         # 横長の板（9つに切ってのばす。左右 96px、上下 70px はのばさない）
         "plate_pill": (384, 192, f"left:24px;top:22px;width:336px;height:136px;background:{PLATE};border:12px solid {INK};border-radius:68px 72px 66px 74px / 68px 70px 66px 68px;box-shadow:{SHADOW.replace('5px','10px').replace('6px 0 rgba(58,42,32,.55)','12px 0 rgba(58,42,32,.55)')}"),
         "plate_pill_sel": (384, 192, f"left:24px;top:22px;width:336px;height:136px;background:#FFD36A;border:12px solid {INK};border-radius:68px 72px 66px 74px / 68px 70px 66px 68px;box-shadow:{SHADOW.replace('5px','10px').replace('6px 0 rgba(58,42,32,.55)','12px 0 rgba(58,42,32,.55)')}"),
+        # 吹き出し（9つに切ってのばす。左右 96px、上 90px・下 96px はのばさない）と、名前札（濃い粘土色、白い文字）
+        "plate_bubble": (384, 256, f"left:24px;top:22px;width:336px;height:200px;background:{PLATE};border:12px solid {INK};border-radius:88px 100px 92px 80px / 84px 92px 80px 96px;box-shadow:{SHADOW.replace('5px','10px').replace('6px 0 rgba(58,42,32,.55)','12px 0 rgba(58,42,32,.55)')}"),
+        "plate_tag": (384, 192, f"left:24px;top:22px;width:336px;height:136px;background:#B97A50;border:12px solid {INK};border-radius:68px;box-shadow:inset 0 8px 0 rgba(255,255,255,.25), 0 8px 0 rgba(58,42,32,.45)"),
+        # T-115：押した板（沈んで暗く）、危ない板（赤）、切りかえの下地、スライダーの溝とつまみ、白い丸（円グラフ・地図）
+        "plate_pill_press": (384, 192, f"left:24px;top:30px;width:336px;height:136px;background:#E6DACB;border:12px solid {INK};border-radius:68px 72px 66px 74px / 68px 70px 66px 68px;box-shadow:inset 0 6px 0 rgba(58,42,32,.15), 0 4px 0 rgba(58,42,32,.45)"),
+        "plate_pill_warn": (384, 192, f"left:24px;top:22px;width:336px;height:136px;background:#E5482B;border:12px solid {INK};border-radius:68px 72px 66px 74px / 68px 70px 66px 68px;box-shadow:{SHADOW.replace('5px','10px').replace('6px 0 rgba(58,42,32,.55)','12px 0 rgba(58,42,32,.55)')}"),
+        "seg_bg": (384, 192, f"left:24px;top:22px;width:336px;height:136px;background:#EFE4D6;border:12px solid {INK};border-radius:68px;box-shadow:inset 0 8px 0 rgba(58,42,32,.12)"),
+        "slider_track": (384, 192, f"left:24px;top:22px;width:336px;height:136px;background:{PLATE};border:12px solid {INK};border-radius:68px;box-shadow:inset 0 8px 0 rgba(58,42,32,.12)"),
+        "knob": (128, 128, f"left:14px;top:10px;width:100px;height:100px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 40% 35%, #E7B78F, #D9A27A 60%, #B97A50);border:10px solid {INK};box-shadow:0 7px 0 rgba(58,42,32,.45)"),
+        "disc": (256, 256, "left:0;top:0;width:256px;height:256px;border-radius:50%;background:#fff"),
         # ゲージの中の塗り（粘土色、9つに切ってのばす）と、減る分の斜線（くり返す）
         "gauge_fill": (192, 96, "left:8px;top:8px;width:176px;height:80px;border-radius:40px;background:linear-gradient(#E7B78F, #D9A27A 55%, #B97A50);box-shadow:inset 0 8px 0 rgba(255,255,255,.4)"),
         "gauge_hatch": (64, 64, "left:0;top:0;width:64px;height:64px;background:repeating-linear-gradient(45deg, #E5482B 0 11.3px, #FFF3E2 11.3px 22.6px)"),
@@ -77,6 +93,8 @@ def main(out):
         cells.append((name, 256, 256, f'<svg viewBox="0 0 64 64" width="232" height="232" style="position:absolute;left:12px;top:12px">{inner}</svg>'))
     for name, (w, h, css) in plates.items():
         cells.append((name, w, h, f'<div style="position:absolute;{css}"></div>'))
+    # 横にしてね（T-117。モックの部品カタログ ⑩ と同じ絵：縦のスマホ → 矢印 → 横のスマホ）
+    cells.append(("ui_rotate", 256, 210, f'<svg viewBox="0 0 220 180" width="244" height="200" style="position:absolute;left:6px;top:5px"><rect x="20" y="40" width="64" height="110" rx="14" fill="#FFF3E2" stroke="{INK}" stroke-width="7"/><path d="M100 80 q30 -40 70 -10" stroke="{INK}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M162 56 L 176 72 L 156 80" stroke="{INK}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="110" y="100" width="100" height="62" rx="14" fill="#FFD36A" stroke="{INK}" stroke-width="7"/></svg>'))
     # 1列に並べて写す（それぞれの左上の位置を覚える）
     x = 0; layout = []
     html = ['<html><head><style>body{margin:0;background:transparent}.c{position:absolute;overflow:hidden}</style></head><body>']

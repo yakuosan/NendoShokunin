@@ -27,6 +27,7 @@ namespace Nendo.Core
         public string type;
         public int size;      // 0=小 1=中 2=大
         public int usesLeft;  // -1 は回数でなく時間で崩れる
+        public float worn;    // 時間で崩れる道具（かさ）の、もう使った秒数
         public ToolInstance(string type, int size, int usesLeft) { this.type = type; this.size = size; this.usesLeft = usesLeft; }
     }
 }

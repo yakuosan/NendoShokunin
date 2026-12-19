@@ -1,7 +1,7 @@
 {
     "name": "Nendo.Game",
     "rootNamespace": "Nendo.Game",
-    "references": ["Nendo.Core", "Unity.InputSystem", "Cinemachine", "Unity.RenderPipelines.Universal.Runtime"],
+    "references": ["Nendo.Core", "Unity.InputSystem", "Cinemachine", "Unity.RenderPipelines.Universal.Runtime", "Unity.AI.Navigation"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

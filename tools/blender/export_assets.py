@@ -121,6 +121,7 @@ CHARACTERS = {
     "Enemy_Doronage": "Doronage", "Enemy_Irosui": "Irosui",
     "Boss_Dekahei": "Dekahei", "Boss_Wataame": "Wataame", "Boss_Buriki": "Buriki", "Boss_Raiun": "Raiun",
     "Boss_NigoriOu": "NigoriOu", "NPC_Villager": "Villager", "NPC_Oyakata": "Oyakata",
+    "NPC_Villager_B": "Villager_B", "NPC_Villager_C": "Villager_C",
 }
 for _n, _c in CHARACTERS.items():
     ASSETS[_n] = (lambda c=_c: CA.CAST[c]())

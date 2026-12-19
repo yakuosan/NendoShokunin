@@ -5,8 +5,40 @@ using UnityEngine.InputSystem;
 namespace Nendo.Game
 {
     /// <summary>本物の操作（PC：WASD・マウス・Space・左右クリック・Esc）を InputFrame にする（設計 4）。</summary>
-    public class LiveInput : IInputSource
+    /// <summary>毎フレーム呼ぶ入力（ステップの間に押されたキーをためておく）。</summary>
+    public interface IPerFrameInput { void Poll(); }
+
+    public class LiveInput : IInputSource, IPerFrameInput
     {
+        int pendingPick, pendingWheel;
+        Vector2 pendingSel;
+
+        /// <summary>数字キー（1〜9）とホイールを、次のステップまでためる（こねる間は時間がゆっくりで、ステップの間が長い）。</summary>
+        public void Poll()
+        {
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                for (int i = 0; i < 9; i++)
+                    if (kb[Key.Digit1 + i].wasPressedThisFrame || kb[Key.Numpad1 + i].wasPressedThisFrame) pendingPick = i + 1;
+            }
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                // マウスの動き：こねる間は型を選ぶ量、それ以外は見回す（毎フレーム足す。カメラも毎フレームこの向きを使う）
+                var d = mouse.delta.ReadValue();
+                if (mouse.rightButton.isPressed) pendingSel += d;
+                else
+                {
+                    var look = d * LookSensitivity * 10f;
+                    Yaw += look.x * 0.1f;
+                    Pitch = Mathf.Clamp(Pitch - look.y * 0.1f, -20f, 60f);
+                }
+                float s = mouse.scroll.ReadValue().y;
+                if (s > 0.01f) pendingWheel -= 1;        // ホイールを上へ：前の型（円形メニューを反時計回り）
+                else if (s < -0.01f) pendingWheel += 1;  // 下へ：次の型
+            }
+        }
         public float Yaw, Pitch = 15f;
         public float LookSensitivity = 0.12f;   // SPEC-QUESTION: Q002 視点の速さの初期値（設定で変える。仮の値）
         public Vector2 TouchMove;                // スマホのスティック（T-008 で入れる）
@@ -39,9 +71,10 @@ namespace Nendo.Game
             }
             if (mouse != null)
             {
-                var d = mouse.delta.ReadValue();
+                // マウスの動きは Poll で毎フレームためてある（見回すのは Yaw・Pitch に足し済み）
                 bool knead = Held(mouse.rightButton);
-                if (knead) sel += d; else look += d * LookSensitivity * 10f;
+                sel += pendingSel;
+                pendingSel = Vector2.zero;
                 if (Held(mouse.leftButton)) buttons |= (int)Buttons.Use;
                 if (knead) buttons |= (int)Buttons.Knead;
             }
@@ -57,6 +90,10 @@ namespace Nendo.Game
             TouchLook = Vector2.zero;
             TouchSel = Vector2.zero;
             TouchTapped = 0;
+            f.pick = pendingPick;
+            f.wheel = System.Math.Sign(pendingWheel);
+            pendingPick = 0;
+            pendingWheel = 0;
             return true;
         }
     }

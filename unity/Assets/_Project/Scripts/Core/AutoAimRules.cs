@@ -52,5 +52,19 @@ namespace Nendo.Core
             if (s >= 1) return 45f;
             return (float)(0.5 * Math.Asin(s) * 180.0 / Math.PI);
         }
+
+        /// <summary>
+        /// 速さ v で、水平に dx 先・高さ dy（上が +）の所へ届く投げる角度（低い方）。届かないときは 45°。
+        /// 高い所（綿あめ巨人の口など）を狙うため（T-201）。dy = 0 なら ThrowAngleFor と同じ。
+        /// </summary>
+        public static float ThrowAngleTo(float v, float dx, float dy, float g)
+        {
+            if (dx < 0.01f) return 45f;
+            double v2 = (double)v * v;
+            double disc = v2 * v2 - g * (g * (double)dx * dx + 2.0 * dy * v2);
+            if (disc < 0) return 45f;
+            double tan = (v2 - Math.Sqrt(disc)) / (g * dx);
+            return (float)(Math.Atan(tan) * 180.0 / Math.PI);
+        }
     }
 }

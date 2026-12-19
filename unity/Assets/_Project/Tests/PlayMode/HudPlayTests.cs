@@ -114,5 +114,62 @@ namespace Nendo.Tests
             Assert.AreEqual(0, hud.NoticeCount, "出てすぐ消える（R-UX-07）");
             SceneManager.UnloadSceneAsync(scene);
         }
+
+        [UnityTest] // 数字キーで型を選ぶと、左下に「3 はしご」のように少しの間だけ出る
+        public IEnumerator Pick_ShowsChip()
+        {
+            yield return Make();
+            var knead = player.GetComponent<PlayerKnead>();
+            knead.Logic.AddMold("ladder");
+            var frames = new System.Collections.Generic.List<InputFrame> { new InputFrame { pick = 3 }, new InputFrame() };
+            loop.Source = new ReplayInput(frames);
+            loop.StepOnce();
+            yield return null;
+            Assert.AreEqual("ladder", Molds.Ring[knead.Logic.Selected]);
+            Assert.IsTrue(hud.PickShowing);
+            StringAssert.Contains(Tune.T("tool.ladder"), hud.PickText);
+            StringAssert.Contains("3", hud.PickText);
+            yield return new WaitForSecondsRealtime(Hud.PickShowSeconds + 0.3f);
+            Assert.IsFalse(hud.PickShowing, "少しの間で消える");
+            SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest] // 数字キーで「すぐ作る」：はしご（3）が、前の大きさ（中）ですぐできる。同じ物を持っていれば作らない
+        public IEnumerator NumberKey_QuickMakes()
+        {
+            yield return Make();
+            var knead = player.GetComponent<PlayerKnead>();
+            knead.Logic.AddMold("ladder");
+            var gauge = player.GetComponent<PlayerClay>().Gauge;
+            gauge.Add(100);
+            var frames = new System.Collections.Generic.List<InputFrame> { new InputFrame { pick = 3 } };
+            for (int i = 0; i < 30; i++) frames.Add(new InputFrame());
+            frames.Add(new InputFrame { pick = 3 });
+            for (int i = 0; i < 30; i++) frames.Add(new InputFrame());
+            loop.Source = new ReplayInput(frames);
+            for (int i = 0; i < 31; i++) loop.StepOnce();
+            Assert.IsNotNull(knead.Held);
+            Assert.AreEqual("ladder", knead.Held.type);
+            Assert.AreEqual(1, knead.Held.size, "中");
+            Assert.AreEqual(60, gauge.Amount);
+            for (int i = 0; i < 31; i++) loop.StepOnce();
+            Assert.AreEqual(60, gauge.Amount, "同じはしごを持っているので、もう作らない");
+            yield return null;
+            StringAssert.Contains(Tune.T("size.1"), hud.PickText, "選んだ型と大きさを出す");
+            SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest] // でか兵の腕が刺さると「はしごで肩に登ろう」の案内が出る
+        public IEnumerator Hint_DekaheiStuck()
+        {
+            yield return Make();
+            var boss = BossDekahei.Spawn(player.transform.parent, player.transform.position + new Vector3(0, 0, 6f));
+            yield return null;
+            boss.Preview(BossState.Stuck, 1f, 0f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.AreEqual("hint.dekahei.climb", hud.LastHint);
+            Assert.Greater(hud.NoticeCount, 0);
+            SceneManager.UnloadSceneAsync(scene);
+        }
     }
 }

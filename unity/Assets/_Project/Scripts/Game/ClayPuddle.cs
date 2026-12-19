@@ -56,7 +56,7 @@ namespace Nendo.Game
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
             var vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(vis.GetComponent<Collider>());
+            Object.DestroyImmediate(vis.GetComponent<Collider>());   // すぐ消す（同じフレームで物理が進むと、当たりが残って敵がつかえる）
             vis.transform.SetParent(g.transform, false);
             vis.transform.localScale = new Vector3(2f, 0.04f, 2f);
             var m = Greybox.Grey(0.5f);

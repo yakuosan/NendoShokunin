@@ -117,6 +117,49 @@ namespace Nendo.UI
             return img;
         }
 
+        /// <summary>
+        /// 9つに切った板を、見える板の（左上, 大きさ）で置く。k は縁の太さの倍率（画像の px → 画面の px）。
+        /// pad は画像の中の、見える板のまわりの余白（左, 上, 右, 下）。
+        /// </summary>
+        public static Image Sliced(Transform parent, string name, string sprite, Vector2 leftTop, Vector2 size, float k, Vector4 pad)
+        {
+            var img = Img(parent, name, sprite, Vector2.zero, Vector2.zero);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1f / k;
+            var rt = img.rectTransform;
+            rt.pivot = new Vector2(0, 1);
+            Place(img, leftTop, size, k, pad);
+            return img;
+        }
+
+        public static void Place(Image img, Vector2 leftTop, Vector2 size, float k, Vector4 pad)
+        {
+            var rt = img.rectTransform;
+            rt.anchoredPosition = leftTop + new Vector2(-pad.x * k, pad.y * k);
+            rt.sizeDelta = new Vector2(size.x + (pad.x + pad.z) * k, size.y + (pad.y + pad.w) * k);
+        }
+
+        // ---- 言語を切りかえたら、文の表から読み直す文（T-115）
+        static readonly List<(TMP_Text t, string key)> localized = new List<(TMP_Text, string)>();
+
+        /// <summary>この文は文の表の key から読む（言語を切りかえると読み直す）。</summary>
+        public static T Localize<T>(T t, string key) where T : TMP_Text
+        {
+            localized.Add((t, key));
+            t.text = Nendo.Game.Tune.T(key);
+            return t;
+        }
+
+        public static void RefreshTexts()
+        {
+            localized.RemoveAll(e => e.t == null);
+            foreach (var e in localized) e.t.text = Nendo.Game.Tune.T(e.key);
+        }
+
+        /// <summary>横長の板を、まん中の位置で置く。</summary>
+        public static Image PillAt(Transform parent, string name, string sprite, Vector2 center, Vector2 size) =>
+            Pill(parent, name, sprite, center + new Vector2(-size.x * 0.5f, size.y * 0.5f), size);
+
         public static TextMeshProUGUI Text(Transform parent, string name, string text, float size, Color color, bool bold = true, bool outline = false)
         {
             var go = new GameObject(name, typeof(RectTransform));

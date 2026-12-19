@@ -416,10 +416,60 @@ def oyakata():
     return ch.finish()
 
 
+def villager_b():
+    """村人 B（1.4m、門のそば）：ひょろ長い体に緑のセーター、赤いぼんぼんの毛糸の帽子（少し右に傾く）。
+    影：細長い体＋頭の上の丸いぼんぼん。片手を上げて、手を振りかけている。"""
+    ch = Char("Villager_B", 2000)
+    skin, cloth = ch.clay("e2b48e", bump=0.5), ch.clay("5f8a5a", bump=0.5)
+    pants, cap = ch.clay("56606b", bump=0.5), ch.clay("c8553d", bump=0.45)
+    cloth.ellip((0, 0, 0.78), (0.24, 0.2, 0.32), r=0.14)
+    cloth.ellip((0.01, -0.01, 0.56), (0.23, 0.19, 0.16), r=0.13)
+    skin.ellip((0.01, -0.02, 1.15), (0.155, 0.15, 0.17), r=0.11)
+    skin.ball((0, -0.01, 1.0), 0.08)                                         # 首
+    cloth.ball((-0.17, 0, 0.95), 0.09)                                        # 肩（右）
+    cloth.ball((0.17, 0, 0.96), 0.09)                                         # 肩（左）
+    cloth.capsule((-0.19, 0, 0.95), (-0.31, -0.03, 0.62), 0.075)              # 右腕はだらり
+    skin.ball((-0.32, -0.04, 0.57), 0.07)
+    cloth.capsule((0.19, 0, 0.96), (0.32, -0.05, 1.08), 0.075)                # 左腕は上げて、手を振る
+    skin.ball((0.34, -0.06, 1.14), 0.075)
+    for sgn in (-1, 1):
+        pants.capsule((sgn * 0.1, 0, 0.5), (sgn * 0.11, 0, 0.07), 0.085)
+        skin.ellip((sgn * 0.1, -0.04, 0.04), (0.06, 0.09, 0.04), r=0.05)
+    cap.ellip((0.02, -0.01, 1.27), (0.17, 0.165, 0.1), rot=(0, 0.18, 0), r=0.09)
+    cap.ball((0.05, -0.01, 1.36), 0.085)                                      # ぼんぼん
+    ch.eyes((0.01, -0.15, 1.16), 0.055, 0.02, mk=EYE_DARK, tilt=0)
+    return ch.finish()
+
+
+def villager_c():
+    """村人 C（1.05m、地方1の橋のたもと）：小さくて丸いおばあさんの釣り人。大きな三角の笠と、背中の釣りざお。
+    影：低く広い体＋横に大きく張り出した笠＋斜め上に伸びる細いさお。"""
+    ch = Char("Villager_C", 2000)
+    skin, cloth = ch.clay("d6a27a", bump=0.5), ch.clay("4d6f8f", bump=0.5)
+    sash = ch.clay("efe4cc", bump=0.4)
+    cloth.ellip((0, 0, 0.34), (0.3, 0.26, 0.28), r=0.15)
+    cloth.ellip((0, 0.02, 0.56), (0.24, 0.21, 0.16), r=0.13)
+    sash.ellip((0, -0.01, 0.42), (0.29, 0.25, 0.05), r=0.06)
+    skin.ellip((-0.01, -0.03, 0.74), (0.17, 0.16, 0.16), r=0.11)
+    for sgn in (-1, 1):
+        cloth.ball((sgn * 0.21, 0, 0.6), 0.085)
+        cloth.capsule((sgn * 0.22, 0, 0.6), (sgn * 0.27, -0.12, 0.4), 0.06)
+        skin.ball((sgn * 0.22 - sgn * 0.02, -0.16, 0.38), 0.055)              # 手はおなかの前で組む
+        cloth.capsule((sgn * 0.11, 0, 0.2), (sgn * 0.11, -0.02, 0.07), 0.08)    # 短い足
+        skin.ellip((sgn * 0.11, -0.06, 0.04), (0.075, 0.1, 0.045), r=0.06)
+    ch.eyes((-0.01, -0.17, 0.73), 0.055, 0.02, mk=EYE_DARK, tilt=0)
+    k = ch.kit
+    # 笠（かさ）：平たい円すい。少し前にかたむく
+    k.cyl(("clay", "c9a06a"), (0, -0.02, 0.88), 0.36, 0.03, 0.17, seg=14, rot=(-0.1, 0.05, 0), smooth=True)
+    # 釣りざお：背中（腰のうしろ）から、右うしろの上へ。笠には当たらない
+    k.cyl(("wood", "6a4428"), (0.3, 0.365, 0.925), 0.018, 0.01, 1.2, seg=6, rot=(-0.142, 0.254, 0))
+    return ch.finish()
+
+
 CAST = {
     "Nigori": nigori, "Dorokko": dorokko, "Katabutsu": katabutsu, "Doronage": doronage, "Irosui": irosui,
     "Dekahei": dekahei, "Wataame": wataame, "Buriki": buriki, "Raiun": raiun, "NigoriOu": nigori_ou,
-    "Villager": villager, "Oyakata": oyakata,
+    "Villager": villager, "Oyakata": oyakata, "Villager_B": villager_b, "Villager_C": villager_c,
 }
 
 

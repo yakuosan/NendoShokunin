@@ -15,6 +15,8 @@ namespace Nendo.Core
         public float camPitch;
         public float selX, selY;       // こねる中に動かした量（型を選ぶ）
         public int buttons;            // Buttons のビットの組み合わせ
+        public int pick;               // 型を直接選ぶ（1〜9 = 円形メニューの順の番号。0 は選ばない）。PC の数字キー
+        public int wheel;              // 型を順に選ぶ（+1 次、-1 前、0 なし）。PC のマウスのホイール
 
         public bool Has(Buttons b) => (buttons & (int)b) != 0;
     }

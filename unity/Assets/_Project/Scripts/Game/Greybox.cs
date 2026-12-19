@@ -48,6 +48,7 @@ namespace Nendo.Game
         public static PlayerMotor SpawnPlayer(Transform root, Vector3 pos)
         {
             var g = new GameObject("Player");
+            NavBake.Ignore(g);
             g.transform.SetParent(root, false);
             g.transform.position = pos;
             g.AddComponent<Rigidbody>();
@@ -61,10 +62,12 @@ namespace Nendo.Game
             g.AddComponent<ToolVisual>();
             g.AddComponent<AimMarker>().Aim = g.GetComponent<PlayerAim>();
             // 見た目：粘土の主人公（T-102）。プレハブがなければ、仮のカプセル
+            // 見た目はステップのあいだで混ぜて動かす子（Smooth）の下に入れる（カメラのガクガク対策）
+            var smooth = RenderSmoother.Attach(g);
             var heroPrefab = Resources.Load<GameObject>("Hero/Hero_A");
             if (heroPrefab != null)
             {
-                var vis = Object.Instantiate(heroPrefab, g.transform, false);
+                var vis = Object.Instantiate(heroPrefab, smooth, false);
                 vis.name = "Visual";
                 vis.transform.localPosition = Vector3.zero;
                 g.AddComponent<HeroAnimDriver>();
@@ -74,7 +77,7 @@ namespace Nendo.Game
                 var vis = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 Object.Destroy(vis.GetComponent<Collider>());
                 vis.name = "Visual";
-                vis.transform.SetParent(g.transform, false);
+                vis.transform.SetParent(smooth, false);
                 float h = Tune.Data.player.capsuleHeight;
                 float r = Tune.Data.player.capsuleRadius;
                 vis.transform.localPosition = new Vector3(0, h * 0.5f, 0);

@@ -12,7 +12,17 @@ namespace Nendo.Game
     {
         public bool Grounded { get; private set; }
         public Vector3 Facing { get; private set; } = Vector3.forward;
-        public float SpeedScale = 1f;            // こねる中は遅くなる（PlayerController が決める）
+        public float SpeedScale = 1f;
+        /// <summary>空中で落ちる速さの上限（m/秒）。かさを開いている間だけ有限（T-205）。</summary>
+        public float MaxFallSpeed = float.PositiveInfinity;
+        /// <summary>上昇気流で上へ運ばれる速さ（開いたかさのとき。PlayerToolUse が入れる。0 なら無し。T-203）。</summary>
+        public float Lift;
+        /// <summary>乗っている動く積み木（なければ null）。その動きの分だけ一緒に運ばれる（T-202）。</summary>
+        public MovingBlock GroundBlock { get; private set; }
+        /// <summary>綿あめが当たって、少しの間だけ遅くなる（T-201）。</summary>
+        public void Slow(float seconds, float factor) { slowTimer = Mathf.Max(slowTimer, seconds); slowFactor = factor; }
+        public bool Slowed => slowTimer > 0;
+        float slowTimer, slowFactor = 1f;            // こねる中は遅くなる（PlayerController が決める）
 
         Rigidbody body;
         PlayerTuning t;
@@ -83,7 +93,8 @@ namespace Nendo.Game
             bool canAct = health == null || health.CanAct;  // よろけ・つぶれている間は動けない
             var move = canAct ? yaw * new Vector3(input.moveX, 0, input.moveY) : Vector3.zero;
             if (move.sqrMagnitude > 1f) move.Normalize();
-            var target = move * (t.walkSpeed * SpeedScale);
+            if (slowTimer > 0) slowTimer -= dt;
+            var target = move * (t.walkSpeed * SpeedScale * (slowTimer > 0 ? slowFactor : 1f));
             var v = body.velocity;
 
             // はしごを登る（T-108）：はしごのある壁の方へ進んでいる間は、上へ。上の端まで来たら、壁の上へ乗り出す
@@ -103,10 +114,13 @@ namespace Nendo.Game
                 return;
             }
 
-            var horiz = new Vector3(v.x, 0, v.z);
+            // 動く積み木の上では、積み木から見た速さで動き、積み木の動きを足す（体の摩擦がないので、そのままだと置いていかれる）
+            var carry = Grounded && GroundBlock != null ? GroundBlock.Velocity : Vector3.zero;
+            carry.y = 0;
+            var horiz = new Vector3(v.x, 0, v.z) - carry;
             // 吹き飛びは空中では少し残す。地面では、体の摩擦がない分、ここで止める
             float accel = canAct ? Accel : Grounded ? Accel : Accel * 0.25f;
-            horiz = Vector3.MoveTowards(horiz, target, accel * dt);
+            horiz = Vector3.MoveTowards(horiz, target, accel * dt) + carry;
             v.x = horiz.x;
             v.z = horiz.z;
 
@@ -124,6 +138,15 @@ namespace Nendo.Game
                 springAir = true;
                 springAirTime = 0;
                 SpringJumps++;
+            }
+            // かさ：ゆっくり落ちる。このあと物理が重力の分（g×dt）を足すので、その分だけ手前で抑える
+            float fallLimit = MaxFallSpeed + Physics.gravity.y * dt;
+            if (!Grounded && v.y < -fallLimit) v.y = -fallLimit;
+            // 上昇気流：かさで上へ。上の端では浮いたまま止まる（物理が足す重力の分を先に足しておく）
+            if (!Grounded && Lift > 0f)
+            {
+                float want = Lift - Physics.gravity.y * dt;
+                if (v.y < want) v.y = Mathf.MoveTowards(v.y, want, 30f * dt);
             }
             body.velocity = v;
             lastSetVelocity = v;
@@ -151,8 +174,10 @@ namespace Nendo.Game
         bool CheckGround()
         {
             var origin = body.position + Vector3.up * (t.capsuleRadius + 0.05f);
-            return gameObject.scene.GetPhysicsScene().SphereCast(origin, t.capsuleRadius * 0.9f, Vector3.down, out _, 0.15f,
+            bool hit = gameObject.scene.GetPhysicsScene().SphereCast(origin, t.capsuleRadius * 0.9f, Vector3.down, out var g, 0.15f,
                 ~0, QueryTriggerInteraction.Ignore);
+            GroundBlock = hit && g.collider != null ? g.collider.GetComponentInParent<MovingBlock>() : null;
+            return hit;
         }
     }
 }

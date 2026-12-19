@@ -31,6 +31,22 @@ namespace Nendo.Game
 
         /// <summary>消える前のこの秒数は、崩れかけの見た目（重さでゆがみ、ひびと欠け）。SPEC-QUESTION: Q019 仕様にない。仮の値</summary>
         public const float CrumbleSeconds = 10f;
+        float startLife;
+
+        /// <summary>おとり人形（T-205）：pos から一番近く、半径の中にある、まだ残っているおとり人形。なければ null。</summary>
+        public static PlacedTool DecoyNear(UnityEngine.SceneManagement.Scene scene, Vector3 pos)
+        {
+            PlacedTool best = null;
+            float bestSq = float.MaxValue;
+            foreach (var p in All)
+            {
+                if (p == null || p.Type != "decoy" || p.Life <= 0 || p.gameObject.scene != scene) continue;
+                float r = ToolRules.DecoyRadius(Tune.Data.Tool("decoy"), p.Size);
+                var d = p.transform.position - pos; d.y = 0;
+                if (d.sqrMagnitude <= r * r && d.sqrMagnitude < bestSq) { best = p; bestSq = d.sqrMagnitude; }
+            }
+            return best;
+        }
         public bool Crumbling => crumbling;
 
         // 置いたステップのうちに動き始める（Start を待つと、次の描画まで数えない）
@@ -56,7 +72,8 @@ namespace Nendo.Game
         public void SimStep(in InputFrame input, float dt)
         {
             Life -= dt;
-            if (Life <= CrumbleSeconds && !crumbling) Crumble();
+            // 崩れかけの見た目は、残り 10秒（短い道具は、はじめの長さの 1/4）から
+            if (Life <= Mathf.Min(CrumbleSeconds, startLife * 0.25f) && !crumbling) Crumble();
             if (Life <= 0)
             {
                 gameObject.SetActive(false);
@@ -110,10 +127,10 @@ namespace Nendo.Game
             }
             if (tool.type == "board")
                 return SpawnAt(parent, "board", tool.size, feet + dir * (0.45f + ToolRules.PlaceLength(tt, tool.size) * 0.5f) + Vector3.down * 0.08f, dir);
-            if (tool.type == "spring")
+            if (tool.type == "spring" || tool.type == "decoy")
             {
                 if (!phys.Raycast(feet + dir * 1.1f + Vector3.up * 1.5f, Vector3.down, out var g, 3.5f, ~0, QueryTriggerInteraction.Ignore)) return null;
-                return SpawnAt(parent, "spring", tool.size, g.point, dir);
+                return SpawnAt(parent, tool.type, tool.size, g.point, dir);
             }
             return null;
         }
@@ -141,6 +158,11 @@ namespace Nendo.Game
                 box.name = "Board";
                 if (p.Dress(false)) box.GetComponent<Renderer>().enabled = false;   // 当たりは今までの箱、見た目は粘土の板
             }
+            else if (type == "decoy")
+            {
+                p.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);   // 主人公の方を向いて立つ
+                if (!p.Dress(false)) BuildDecoy(p);
+            }
             else if (!p.Dress(false)) BuildSpring(p);
             return p;
         }
@@ -164,7 +186,7 @@ namespace Nendo.Game
         {
             string tool = char.ToUpperInvariant(Type[0]) + Type.Substring(1);
             string tag = Size <= 0 ? "S" : Size == 1 ? "M" : "L";
-            string name = crumbled ? $"Tool_{tool}_Crumbled" : Type == "spring" ? $"Tool_Spring_{tag}_Placed" : $"Tool_{tool}_{tag}";
+            string name = crumbled ? $"Tool_{tool}_Crumbled" : Type == "spring" || Type == "decoy" ? $"Tool_{tool}_{tag}_Placed" : $"Tool_{tool}_{tag}";
             var prefab = ArtSet.Load()?.Model(name);
             if (prefab == null) return false;
             // 向きのない場所で作って、モデルの大きさ（底面のまん中が原点）を測る
@@ -218,7 +240,7 @@ namespace Nendo.Game
             var p = g.AddComponent<PlacedTool>();
             p.Type = type;
             p.Size = size;
-            p.Life = Tune.Data.Tool(type).lifeSeconds;
+            p.Life = p.startLife = Tune.Data.Tool(type).lifeSeconds;
             g.SetActive(true);
             return p;
         }
@@ -241,6 +263,14 @@ namespace Nendo.Game
                 var r = Part(PrimitiveType.Cube, p.transform, Vector3.Lerp(bottom, top, i / (rungs + 0.5f)), new Vector3(0.6f, 0.07f, 0.07f), ClayColor);
                 r.transform.rotation = rot;
             }
+        }
+
+        static void BuildDecoy(PlacedTool p)
+        {
+            float k = 0.9f + 0.15f * p.Size;
+            Part(PrimitiveType.Cylinder, p.transform, new Vector3(0, 0.35f * k, 0), new Vector3(0.08f, 0.35f * k, 0.08f), ClayColor * 0.8f);
+            Part(PrimitiveType.Capsule, p.transform, new Vector3(0, 0.95f * k, 0), new Vector3(0.5f, 0.35f, 0.4f) * k, ClayColor);
+            Part(PrimitiveType.Sphere, p.transform, new Vector3(0, 1.45f * k, 0), Vector3.one * 0.4f * k, new Color(0.85f, 0.55f, 0.45f));
         }
 
         static void BuildSpring(PlacedTool p)

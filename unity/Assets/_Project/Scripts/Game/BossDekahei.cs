@@ -36,6 +36,7 @@ namespace Nendo.Game
         public static BossDekahei Spawn(Transform parent, Vector3 pos, ColorFountain guards = null)
         {
             var g = new GameObject("Boss_Dekahei");
+            NavBake.Ignore(g);
             g.SetActive(false);
             g.transform.SetParent(parent, false);
             g.transform.position = pos;

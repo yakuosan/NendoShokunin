@@ -43,6 +43,8 @@ namespace Nendo.Game
         /// <summary>ヒットストップ（T-015）。長い方を残す。</summary>
         public void HitStop(float realSeconds) => hitStop = Mathf.Max(hitStop, realSeconds);
         public bool InHitStop => hitStop > 0;
+        /// <summary>次のステップまでの進み具合（0〜1）。見た目をステップのあいだで混ぜるのに使う（RenderSmoother）。</summary>
+        public float Alpha => Mathf.Clamp01(accumulator / Step);
         const int MaxStepsPerFrame = 5;
 
         void Awake()
@@ -69,6 +71,7 @@ namespace Nendo.Game
         void Update()
         {
             if (Paused || Source == null) return;
+            (Source as IPerFrameInput)?.Poll();   // ステップのないフレームの入力も取りこぼさない
             if (hitStop > 0) { hitStop -= Time.unscaledDeltaTime; return; }
             accumulator += Time.unscaledDeltaTime * TimeScale;
             int n = 0;

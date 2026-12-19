@@ -45,6 +45,8 @@ namespace Nendo.Game
         public const int SwarmCount = 4;
         /// <summary>泉の番人でか兵：高台の色の泉の南（奥）。北を向いて、崖を登ってくる主人公を待つ。</summary>
         public static readonly Vector2 BossSpot = new Vector2(0f, 31f);
+        /// <summary>村人（橋のたもとの西、柵のそと）。</summary>
+        public static readonly Vector2 RiverVillager = new Vector2(BridgeLX - 6f, -14f);
 
         public class Layout
         {
@@ -54,6 +56,7 @@ namespace Nendo.Game
             public ColorFountain Fountain;
             public BossDekahei Boss;
             public readonly List<Enemy> Enemies = new List<Enemy>();
+            public readonly List<Villager> Villagers = new List<Villager>();
             public GameObject Terrain;
             public GrassField Grass;
             public int PropTriangles;
@@ -207,6 +210,14 @@ namespace Nendo.Game
             // 型：はしご（川の南）、隠れた型：ばね（滝の裏）
             L.Ladder = Pickup.Spawn(root, World(LadderMold) + Vector3.up * 1.2f, Pickup.Kind.Mold, "ladder", wood, glow);
             L.Spring = Pickup.Spawn(root, World(SpringMold) + Vector3.up * 1.2f, Pickup.Kind.Mold, "spring", wood, glow);
+            // 続きから遊ぶとき（T-114）：前に取った型と、取り戻した泉
+            var progress = GameState.Instance != null ? GameState.Instance.Progress : null;
+            if (progress != null)
+            {
+                if (progress.HasMold("ladder")) L.Ladder.SetTaken();
+                if (progress.HasMold("spring")) L.Spring.SetTaken();
+                if (progress.HasFountain("green")) L.Fountain.SetRestored();
+            }
 
             yield return null;
             // 色のしずく5つ
@@ -220,14 +231,17 @@ namespace Nendo.Game
                     if (art?.Place("StonePedestal", root, World(Drops[i])) != null) ped.GetComponent<Renderer>().enabled = false;
                     p = World(Drops[i]) + Vector3.up * 1.7f;    // 台（0.8m。ジャンプで上る）の上
                 }
-                L.Drops.Add(Pickup.Spawn(root, p, Pickup.Kind.Drop, $"r1.drop{i + 1}", null, glow));
+                var drop = Pickup.Spawn(root, p, Pickup.Kind.Drop, $"r1.drop{i + 1}", null, glow);
+                if (progress != null && progress.HasDrop(drop.Id)) drop.SetTaken();
+                L.Drops.Add(drop);
             }
 
             if (enemies)
             {
                 foreach (var e in EnemySpots) L.Enemies.Add(Enemy.Spawn(root, World(e) + Vector3.up * 0.05f, "nigori"));
                 L.Enemies.AddRange(Enemy.SpawnSwarm(root, World(SwarmSpot) + Vector3.up * 0.05f, SwarmCount));
-                L.Boss = BossDekahei.Spawn(root, World(BossSpot), L.Fountain);   // 倒すまで色の泉は開かない
+                if (progress == null || !progress.HasFountain("green"))   // 泉を取り戻したあとは、番人はもういない
+                    L.Boss = BossDekahei.Spawn(root, World(BossSpot), L.Fountain);   // 倒すまで色の泉は開かない
             }
 
             yield return null;
@@ -258,6 +272,8 @@ namespace Nendo.Game
             Prop(L, root, art, "Fence", new Vector2(BridgeLX - 3.5f, -11.5f), 0);
             Prop(L, root, art, "Crate", new Vector2(BridgeLX + 3f, -14f), 20);
             Prop(L, root, art, "Barrel", new Vector2(BridgeLX + 4f, -13f));
+            // 村人（T-113）：橋のたもとの西。川の渡り方と、でか兵の倒し方を教える
+            L.Villagers.Add(Villager.Spawn(root, World(RiverVillager), 160f, "river", "NPC_Villager_C", art));
 
             yield return null;
             if (art != null && art.grass != null)
@@ -269,6 +285,8 @@ namespace Nendo.Game
                         if (Vector2.Distance(new Vector2(x, lz), Pool) < 4.5f) return false;
                         return Mathf.Abs(lz - CliffLZ) > 1f;
                     }, 79);
+            yield return null;
+            NavBake.Bake(root);   // 敵が歩ける所（T-120）。いちばん最後に、地方の当たりから焼く
             yield break;
         }
 

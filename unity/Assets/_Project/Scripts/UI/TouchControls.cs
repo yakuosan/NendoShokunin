@@ -40,7 +40,7 @@ namespace Nendo.UI
         void Update()
         {
             if (Live == null) return;
-            if (!ForceVisible && !ShouldShow()) { if (canvas.enabled) canvas.enabled = false; return; }
+            if ((!ForceVisible && !ShouldShow()) || GameFlow.State != FlowState.Playing) { if (canvas.enabled) canvas.enabled = false; return; }   // タイトルとメニューの間も出さない
             canvas.enabled = true;
             var ts = Touchscreen.current;
             Vector2 move = Vector2.zero;
@@ -173,7 +173,7 @@ namespace Nendo.UI
                 float iy = b.Zone == TouchZone.Use ? b.Diameter * 0.2f : b.Diameter * 0.1f;
                 btn.Icon = UiKit.Img(g, "Icon", icon, new Vector2(0, iy), Vector2.one * b.Diameter * (b.Zone == TouchZone.Use ? 0.5f : 0.52f));
                 string key = b.Zone == TouchZone.Use ? "button.use" : b.Zone == TouchZone.Knead ? "button.knead" : "button.jump";
-                var label = UiKit.Text(g, "Label", Tune.T(key), 28, UiKit.Ink);
+                var label = UiKit.Localize(UiKit.Text(g, "Label", "", 28, UiKit.Ink), key);
                 label.alignment = TMPro.TextAlignmentOptions.Center;
                 label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 label.rectTransform.sizeDelta = new Vector2(b.Diameter * 0.74f, 40);   // 板の内側に収める（長い言葉は小さくする）
@@ -258,8 +258,8 @@ namespace Nendo.UI
         }
 
         /// <summary>試作のシーンに、スマホの操作を足す（固定ステップのループが本物の入力を使っているとき）。</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void AutoAttach()
+        /// <summary>場面ができるたびに UiAttach から呼ぶ（本物の操作のときだけ）。</summary>
+        public static void AutoAttach()
         {
             if (SimLoop.Instance == null || !(SimLoop.Instance.Source is LiveInput live)) return;
             var tc = new GameObject("TouchControls").AddComponent<TouchControls>();

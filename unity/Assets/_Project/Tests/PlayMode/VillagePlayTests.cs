@@ -52,7 +52,7 @@ namespace Nendo.Tests
         class Bot : IInputSource
         {
             public Run R;
-            int t, kneadT = -1, wait;
+            int t, kneadT = -1, wait, thrownAt;
             public bool TryNext(out InputFrame f)
             {
                 t++;
@@ -71,7 +71,8 @@ namespace Nendo.Tests
                     case TutorialStep.Throw:
                         // 粘土だまりの上でボールを作り、的へ投げる（自動で狙う）
                         if (Go(ref f, p, new Vector3(-2f, 0, -5.3f))) break;
-                        if (knead.Held != null && knead.Held.type == "ball") { if (t % 20 == 0) f.buttons = (int)Buttons.Use; break; }
+                        if (knead.Held != null && knead.Held.type == "ball") { if (t % 20 == 0) { f.buttons = (int)Buttons.Use; thrownAt = t; } break; }
+                        if (thrownAt > 0 && t - thrownAt < 80) break;   // 投げたボールが届くまで待つ（次のボールを作って粘土を使い切らない）
                         Knead(ref f, knead, 0f);
                         break;
                     case TutorialStep.Jump:
@@ -141,7 +142,7 @@ namespace Nendo.Tests
                 if (steps % 500 == 0) yield return null;
             }
             var pa = a.player.transform.position;
-            Debug.Log($"[Village] steps {steps} order {string.Join(">", order)} end {pa} fences broken {a.layout.Fences.FindAll(x => x.Broken).Count} hits {a.layout.Targets[0].Hits + a.layout.Targets[1].Hits}");
+            Debug.Log($"[Village] steps {steps} order {string.Join(">", order)} end {pa} fences broken {a.layout.Fences.FindAll(x => x.Broken).Count} hits {a.layout.Targets[0].Hits + a.layout.Targets[1].Hits} respawns {a.player.GetComponent<PlayerHealth>().Respawns} clay {a.player.GetComponent<PlayerClay>().Gauge.Amount} throws {a.player.GetComponent<PlayerToolUse>().Throws} held {a.player.GetComponent<PlayerKnead>().Held?.type}");
             Assert.AreEqual(TutorialStep.Done, a.tutorial.Logic.Step, $"止まった段 {a.tutorial.Logic.Step}（{pa}）");
             CollectionAssert.AreEqual(new[] { TutorialStep.Move, TutorialStep.Scoop, TutorialStep.Smash, TutorialStep.Throw, TutorialStep.Jump, TutorialStep.Fight, TutorialStep.Exit, TutorialStep.Done }, order);
             var frames = a.loop.Recording.frames;

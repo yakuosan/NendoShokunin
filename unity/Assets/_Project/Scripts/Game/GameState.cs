@@ -41,6 +41,9 @@ namespace Nendo.Game
         void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
 
+        /// <summary>前に取った物（続きから遊ぶとき）：演出なしで消す。</summary>
+        public void SetTaken() { Taken = true; gameObject.SetActive(false); }
+
         public void SimStep(in InputFrame input, float dt)
         {
             if (Taken || player == null) return;
@@ -75,6 +78,7 @@ namespace Nendo.Game
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
             var p = g.AddComponent<Pickup>();
+            NavBake.Ignore(g);
             p.What = kind;
             p.Id = id;
             var vis = new GameObject("Look").transform;
@@ -129,6 +133,9 @@ namespace Nendo.Game
         bool started;
         void OnEnable() { if (started) SimLoop.Instance?.Register(this); }
         void OnDisable() => SimLoop.Instance?.Unregister(this);
+
+        /// <summary>前に取り戻した泉（続きから遊ぶとき）：知らせも波も出さない。</summary>
+        public void SetRestored() { Restored = true; Locked = false; }
 
         public void SimStep(in InputFrame input, float dt)
         {

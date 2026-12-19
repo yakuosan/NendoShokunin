@@ -12,6 +12,10 @@ namespace Nendo.Game
         public KneadLogic Logic { get; private set; }
         public ToolInstance Held { get; private set; }
         public int ToolsMade { get; private set; }
+        /// <summary>はじめから持っている道具（続きから遊ぶとき。Start で持たせる）。</summary>
+        public ToolInstance StartTool;
+        /// <summary>数字キーかホイールで型を選んだ（HUD に短く出す。見た目だけ）。</summary>
+        public static System.Action<int> Picked;
         public System.Action<ToolInstance, ToolInstance> OnToolMade; // (新しい道具, 落とした前の道具)
 
         PlayerClay clay;
@@ -24,7 +28,10 @@ namespace Nendo.Game
         {
             clay = GetComponent<PlayerClay>();
             motor = GetComponent<PlayerMotor>();
-            Logic = new KneadLogic(Tune.Data.knead, clay.Gauge, Molds.Starting);
+            // 持っている型は進み具合から（続きから遊ぶとき、保存した型がそろう。T-114）
+            var owned = GameState.Instance != null ? GameState.Instance.Progress.OwnedMolds : Molds.Starting;
+            Logic = new KneadLogic(Tune.Data.knead, clay.Gauge, owned);
+            if (StartTool != null) { Equip(StartTool); StartTool = null; }
             SimLoop.Instance?.Register(this);
         }
 
@@ -42,6 +49,18 @@ namespace Nendo.Game
                 buildTimer -= dt;
                 if (buildTimer < 0) { ToolsMade++; Equip(pending); Fx.Made?.Invoke(transform.position); }
             }
+
+            // 数字キー：こねていない時は、その型を「すぐ作る」（前に作った大きさ）。こねている途中なら、型を選ぶだけ
+            // ホイール：型を選ぶだけ（右クリックの長押しで、大きさを決めて作る）
+            bool picked = false;
+            if (input.pick >= 1 && input.pick <= Molds.Ring.Length)
+            {
+                int idx = input.pick - 1;
+                if (!Logic.Active && buildTimer < 0) QuickMake(idx);
+                else picked = Logic.Pick(idx);
+            }
+            if (input.wheel != 0) picked |= Logic.Cycle(input.wheel);
+            if (picked) Picked?.Invoke(Logic.Selected);
 
             var hp = GetComponent<PlayerHealth>();
             bool canAct = hp == null || hp.CanAct;
@@ -67,6 +86,25 @@ namespace Nendo.Game
             pending = tool;
             buildTimer = Tune.Data.knead.buildSeconds;
         }
+
+        /// <summary>すぐ作る。同じ型・同じ大きさをもう持っていれば作らない（粘土をむだにしない）。</summary>
+        void QuickMake(int idx)
+        {
+            var hp = GetComponent<PlayerHealth>();
+            if (hp != null && !hp.CanAct) return;
+            if (!Logic.Owns(idx)) return;
+            if (Held != null && Held.type == Molds.Ring[idx] && Held.size == Logic.RememberedSize(idx)) { Picked?.Invoke(idx); return; }
+            var tool = Logic.QuickMake(idx, Tune.Data);
+            if (tool == null) { Picked?.Invoke(idx); NotEnoughClay?.Invoke(idx); return; }
+            Picked?.Invoke(idx);
+            QuickMades++;
+            pending = tool;
+            buildTimer = Tune.Data.knead.buildSeconds;
+        }
+
+        public int QuickMades { get; private set; }
+        /// <summary>すぐ作ろうとしたが、粘土が小の分もなかった（HUD に知らせる）。</summary>
+        public static System.Action<int> NotEnoughClay;
 
         /// <summary>攻撃を受けたら、こねるのを取り消す（粘土は減らない）。</summary>
         public void Interrupt()

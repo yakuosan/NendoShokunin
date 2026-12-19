@@ -64,6 +64,13 @@ namespace Nendo.UI
                 q.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 q.rectTransform.sizeDelta = new Vector2(100, 80);
                 qs[i] = q;
+                // PC：数字キーの番号（1〜9）を、板の右下に小さく（スマホでは出さない）
+                var key = UiKit.Text(s, "Key", (i + 1).ToString(), 30, Color.white, true, true);
+                key.alignment = TextAlignmentOptions.Center;
+                key.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                key.rectTransform.sizeDelta = new Vector2(40, 40);
+                key.rectTransform.anchoredPosition = new Vector2(46, -44);
+                key.gameObject.SetActive(!TouchControls.ShouldShow());
             }
             center = UiKit.Group(ring, "Center", new Vector2(0.5f, 0.5f), Vector2.zero);
             UiKit.Round(center, "Plate", "plate_round", Vector2.zero, 230);
@@ -126,8 +133,8 @@ namespace Nendo.UI
             center.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(puff * Mathf.PI));
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void AutoAttach()
+        /// <summary>場面ができるたびに UiAttach から呼ぶ（本物の操作のときだけ）。</summary>
+        public static void AutoAttach()
         {
             if (SimLoop.Instance == null || !(SimLoop.Instance.Source is LiveInput)) return;
             new GameObject("KneadMenu").AddComponent<KneadMenu>();

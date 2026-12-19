@@ -15,8 +15,25 @@ namespace Nendo.Core
         readonly HashSet<string> drops = new HashSet<string>();
         readonly HashSet<string> fountains = new HashSet<string>();
         public string LastSpring;
+        // 地図（R-UI-04）：行ったことのある地方と、触れた粘土の泉
+        readonly HashSet<string> regions = new HashSet<string> { "0" };
+        readonly HashSet<string> springs = new HashSet<string>();
+        public IEnumerable<string> VisitedRegions => regions;
+        public IEnumerable<string> TouchedSprings => springs;
+        public bool Visited(string region) => regions.Contains(region);
+        public bool Touched(string spring) => springs.Contains(spring);
+        public bool Visit(string region) => !string.IsNullOrEmpty(region) && regions.Add(region);
+        public bool TouchSpring(string spring) => !string.IsNullOrEmpty(spring) && springs.Add(spring);
+        // そのほかの記録（R-SAVE-02）
+        public int EnemiesDefeated;
+        public int ToolsMade;
+        public float PlaySeconds;
+        /// <summary>にごり王を倒した（エンディングを見た。T-204）。</summary>
+        public bool Cleared;
 
         public IEnumerable<string> OwnedMolds => molds;
+        public IEnumerable<string> RestoredFountains => fountains;
+        public IEnumerable<string> CollectedDrops => drops;
         public int DropCount => drops.Count;
         public int FountainCount => fountains.Count;
         public int MoldCount => molds.Count;

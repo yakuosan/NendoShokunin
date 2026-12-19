@@ -27,8 +27,11 @@ namespace Nendo.Game
             FallY = -Tune.Data.player.fallBelowRegionMin;
         }
 
+        PlayerToolUse toolUse;
+
         void Start()
         {
+            toolUse = GetComponent<PlayerToolUse>();
             knead = GetComponent<PlayerKnead>();
             SimLoop.Instance?.Register(this);
             started = true;
@@ -53,6 +56,7 @@ namespace Nendo.Game
 
         public void Hurt(int damage, Vector3 from)
         {
+            if (Logic.CanAct && toolUse != null && toolUse.TryBlock(from)) return;   // 盾で防いだ（T-205）
             if (!Logic.Hurt(damage)) return;
             knead?.Interrupt();
             Fx.Hurt?.Invoke(transform.position);
@@ -101,6 +105,8 @@ namespace Nendo.Game
         public string Id;             // 保存に使う名前（例：r1.spring1）
         public float Radius = 1.3f;   // SPEC-QUESTION: Q012 泉に触れたと判断する距離（仕様にない。仮の値）
         public bool IsCurrent { get; private set; }
+        /// <summary>新しい泉に触れて、そこが復活の場所になった（自動保存、T-114）。</summary>
+        public static System.Action<ClaySpring> OnTouched;
         PlayerHealth player;
         Material mat;
 
@@ -124,7 +130,8 @@ namespace Nendo.Game
             if (touching && (player.RespawnPoint - transform.position).sqrMagnitude > 0.01f)
             {
                 player.RespawnPoint = transform.position + Vector3.up * 0.05f;
-                if (GameState.Instance != null && Id != null) GameState.Instance.Progress.LastSpring = Id;
+                if (GameState.Instance != null && Id != null) { GameState.Instance.Progress.LastSpring = Id; GameState.Instance.Progress.TouchSpring(Id); }
+                if (Id != null) OnTouched?.Invoke(this);
             }
             IsCurrent = (player.RespawnPoint - (transform.position + Vector3.up * 0.05f)).sqrMagnitude < 0.01f;
         }
@@ -211,7 +218,8 @@ namespace Nendo.Game
         void Start()
         {
             health = GetComponent<PlayerHealth>();
-            visual = transform.Find("Visual");
+            visual = transform.Find("Smooth/Visual");
+            if (visual == null) visual = transform.Find("Visual");
             if (visual) baseScale = visual.localScale;
         }
 

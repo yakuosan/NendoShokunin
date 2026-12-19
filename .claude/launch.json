@@ -4,8 +4,23 @@
     {
       "name": "nendo-webgl",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["tools/serve.py", "build/webgl", "8123"],
+      "runtimeArgs": [
+        "tools/serve.py",
+        "build/webgl",
+        "8123"
+      ],
       "port": 8123
+    },
+    {
+      "name": "nendo-webgl-lan",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "--lan",
+        "build/webgl",
+        "8124"
+      ],
+      "port": 8124
     }
   ]
 }

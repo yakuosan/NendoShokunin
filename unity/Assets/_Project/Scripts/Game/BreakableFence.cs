@@ -22,10 +22,19 @@ namespace Nendo.Game
             Fx.RaiseDefeat(transform.position + Vector3.up * 0.6f);
         }
 
+        /// <summary>演出なしで壊れた形にする（練習を終えたあと、続きから遊ぶとき）。</summary>
+        public void SetBroken()
+        {
+            Broken = true;
+            if (block) block.enabled = false;
+            if (look) look.SetActive(false);
+        }
+
         /// <summary>長さ length の柵。見た目は Fence のモデル（3m）、当たりは主人公が跳び越せない高さの箱。</summary>
         public static BreakableFence Spawn(Transform parent, Vector3 pos, float rotY, GameObject model)
         {
             var g = new GameObject("BreakableFence");
+            NavBake.Ignore(g);   // 壊れる柵は、歩ける所に穴をあけない（壊れたあとも道がふさがらないように）
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
             g.transform.rotation = Quaternion.Euler(0, rotY, 0);

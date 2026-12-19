@@ -50,6 +50,14 @@ namespace Nendo.UI
         readonly Image[] dots = new Image[3];
         Image saveMark;
         float saveTime;
+        // 数字キー・ホイールで選んだ型（左下の道具の上に、少しの間だけ）
+        RectTransform pickChip;
+        Image pickPlate, pickIcon;
+        TextMeshProUGUI pickText;
+        float pickTime = -10f;
+        public const float PickShowSeconds = 1.6f;
+        public bool PickShowing => pickChip != null && pickChip.gameObject.activeSelf;
+        public string PickText => pickText != null ? pickText.text : "";
         RectTransform goal, tip;
         TextMeshProUGUI goalText, tipText;
         Image goalPlate, tipPlate, tipIcon;
@@ -75,6 +83,9 @@ namespace Nendo.UI
             GameState.OnMold += OnMold;
             GameState.OnDrop += OnDrop;
             GameState.OnFountain += OnFountain;
+            SaveSystem.OnSaved += ShowSaved;
+            PlayerKnead.Picked += ShowPick;
+            PlayerKnead.NotEnoughClay += OnNoClay;
         }
 
         void OnDisable()
@@ -82,6 +93,9 @@ namespace Nendo.UI
             GameState.OnMold -= OnMold;
             GameState.OnDrop -= OnDrop;
             GameState.OnFountain -= OnFountain;
+            SaveSystem.OnSaved -= ShowSaved;
+            PlayerKnead.Picked -= ShowPick;
+            PlayerKnead.NotEnoughClay -= OnNoClay;
         }
 
         // ------------------------------------------------------------ 作る
@@ -115,6 +129,12 @@ namespace Nendo.UI
 
             // 左下：持っている道具（スマホでは使うボタンに出す）
             held = UiKit.Group(root, "Held", new Vector2(0, 0), Vector2.zero);
+            pickChip = UiKit.Group(root, "Pick", new Vector2(0, 0), Vector2.zero);
+            pickPlate = UiKit.Pill(pickChip, "Plate", "plate_pill_sel", new Vector2(40, 262), new Vector2(300, 68));
+            pickIcon = UiKit.Img(pickChip, "Icon", "mold_ladder", new Vector2(82, 228), new Vector2(56, 56));
+            pickText = UiKit.Text(pickChip, "Text", "", 32, UiKit.Ink);
+            pickText.rectTransform.anchoredPosition = new Vector2(118, 228);
+            pickChip.gameObject.SetActive(false);
             badge = UiKit.Round(held, "Badge", "plate_round", new Vector2(110, 110), 140);
             badgeIcon = UiKit.Img(held, "Icon", "mold_hammer", new Vector2(110, 110), new Vector2(104, 104));
             crack = UiKit.Img(held, "Crack", "ui_crack", new Vector2(146, 146), new Vector2(84, 84));   // 板の右上の縁に小さく（型の絵を隠さない）
@@ -129,7 +149,11 @@ namespace Nendo.UI
 
             // 右上：メニュー（スマホの操作のメニューと同じ場所。TouchLayout の Menu）と、自動保存の印
             menu = UiKit.Group(root, "Menu", new Vector2(1, 1), Vector2.zero);
-            UiKit.Round(menu, "Plate", "plate_round", new Vector2(-100, -100), 104);
+            var menuPlate = UiKit.Round(menu, "Plate", "plate_round", new Vector2(-100, -100), 104);
+            // 押すとメニュー（T-115）。PC はクリック、スマホはタップ
+            menuPlate.raycastTarget = true;
+            canvas.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            menuPlate.gameObject.AddComponent<UnityEngine.UI.Button>().onClick.AddListener(() => MenuPressed?.Invoke());
             UiKit.Img(menu, "Icon", "ui_menu", new Vector2(-100, -100), new Vector2(66, 66));
             saveMark = UiKit.Round(menu, "SavePlate", "plate_round", new Vector2(-210, -100), 84);
             UiKit.Img(saveMark.transform, "Icon", "ui_save", new Vector2(10, -5), new Vector2(64, 64));
@@ -191,6 +215,7 @@ namespace Nendo.UI
         void LateUpdate()
         {
             if (canvas == null) return;
+            canvas.enabled = GameFlow.State == FlowState.Playing;   // タイトルとメニューの間は出さない（メニューの板とかさならない）
             float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
             held.gameObject.SetActive(!Mobile);
             UpdateHearts(dt, now);
@@ -198,10 +223,17 @@ namespace Nendo.UI
             UpdateHeld();
             UpdateTutorial();
             UpdateNotices(dt);
+            UpdateHints(now);
             if (saveMark.gameObject.activeSelf)
             {
                 saveMark.transform.GetChild(0).localRotation = Quaternion.Euler(0, 0, -now * 300f);
                 if (now - saveTime > 1.6f) saveMark.gameObject.SetActive(false);
+            }
+            if (pickChip.gameObject.activeSelf)
+            {
+                float age = now - pickTime;
+                if (age > PickShowSeconds) pickChip.gameObject.SetActive(false);
+                else pickChip.localScale = Vector3.one * (age < 0.15f ? 1f + 0.12f * Mathf.Sin(age / 0.15f * Mathf.PI) : 1f);
             }
         }
 
@@ -331,15 +363,137 @@ namespace Nendo.UI
                 if (notices[i].Age >= NoticeSeconds) { Destroy(notices[i].Root.gameObject); notices.RemoveAt(i); }
         }
 
+        void OnNoClay(int ringIndex)
+        {
+            Push(Tune.T("notice.noclay"), "ui_warn", false);
+        }
+
+        // ------------------------------------------------------------ 次の手の案内（操作の改善）
+        // 番人の「すき」や、道具で越える所で、何をすればよいかを短く出す（出てすぐ消える。R-UX-07）
+        float hintCheck;
+        readonly System.Collections.Generic.Dictionary<string, float> hintAt = new System.Collections.Generic.Dictionary<string, float>();
+        readonly System.Collections.Generic.Dictionary<object, int> hintSeen = new System.Collections.Generic.Dictionary<object, int>();
+        public string LastHint { get; private set; }
+        public const float HintCooldown = 25f;
+
+        /// <summary>案内を出す。once が前と同じなら出さない（1回の「すき」に1回）。</summary>
+        void Hint(string key, object who = null, int once = -1, bool big = true)
+        {
+            if (who != null && hintSeen.TryGetValue(who, out int seen) && seen == once) return;
+            if (who == null && hintAt.TryGetValue(key, out float at) && Time.unscaledTime - at < HintCooldown) return;
+            if (who != null) hintSeen[who] = once; else hintAt[key] = Time.unscaledTime;
+            LastHint = key;
+            Push(Tune.T(key), big ? "ui_flag" : null, big);
+        }
+
+        void UpdateHints(float now)
+        {
+            if (now < hintCheck) return;
+            hintCheck = now + 0.25f;
+            var player = Health != null ? Health.transform : null;
+            if (player == null) return;
+            var held = Knead != null ? Knead.Held : null;
+            foreach (var b in FindObjectsOfType<BossDekahei>())
+            {
+                if (b.Brain == null || b.Brain.State != BossState.Stuck) continue;
+                if (!b.PlayerOnTop) Hint("hint.dekahei.climb", b, b.Brain.Slams * 2);
+                else if (held == null || held.type != "hammer") Hint("hint.dekahei.hit", b, b.Brain.Slams * 2 + 1);
+            }
+            foreach (var w in FindObjectsOfType<BossWataame>())
+                if (w.Brain != null && w.Brain.MouthOpen) Hint("hint.wataame.mouth", w, w.Brain.Throws);
+            foreach (var r in FindObjectsOfType<BossBuriki>())
+                if (r.Brain != null && r.Brain.Vulnerable) Hint("hint.buriki.key", r, r.Brain.Crashes);
+            foreach (var c in FindObjectsOfType<BossRaiun>())
+            {
+                if (c.Brain == null || !c.Brain.Vulnerable) continue;
+                bool high = player.position.y > c.Center.y + Region4.TowerHeight - 1f;
+                Hint(high ? "hint.raiun.throw" : "hint.raiun.climb", c, c.Brain.Rests * 2 + (high ? 1 : 0));
+            }
+            foreach (var e in FindObjectsOfType<Enemy>())
+            {
+                if (!e.Alive) continue;
+                if (e.Kind == "katabutsu" && e.Blocks > 0) Hint("hint.katabutsu", null, -1, false);
+                if (e.Flies && e.Brain.State == EnemyState.Attack) Hint("hint.irosui", null, -1, false);
+            }
+            foreach (var k in FindObjectsOfType<BossNigoriOu>())
+            {
+                var kb = k.Brain;
+                if (kb == null || !kb.Alive) continue;
+                switch (kb.State)
+                {
+                    case NigoriOuState.Guard: Hint("hint.king.minions", k, kb.Summons * 10); break;
+                    case NigoriOuState.Stunned: Hint("hint.king.down", k, kb.Summons * 10 + 1); break;
+                    case NigoriOuState.Windup:
+                        if (kb.Waves == 0) Hint("hint.king.moat", k, 100);
+                        break;
+                    case NigoriOuState.Pant: Hint("hint.king.pant", k, 200 + kb.Waves); break;
+                    case NigoriOuState.Tired: Hint("hint.king.sky", k, 300 + kb.Rests); break;
+                }
+            }
+            var gs = GameState.Instance;
+            if (gs == null) return;
+            var p = player.position;
+            // 地方1 の崖の下（はしごの型を持っていて、はしごを持っていない）
+            float lz1 = p.z - Region1.CenterZ;
+            if (Mathf.Abs(p.x) < Region1.WallHalf && lz1 > Region1.CliffLZ - 4f && lz1 < Region1.CliffLZ && p.y < Region1.Base + 1f &&
+                gs.Progress.HasMold("ladder") && (held == null || held.type != "ladder"))
+                Hint("hint.cliff", null, -1, false);
+            // 地方2 のチョコの川の手前（板の型を持っていて、板を持っていない）
+            float lx2 = p.x - Region2.CenterX, lz2 = p.z - Region2.CenterZ;
+            if (Mathf.Abs(lz2) < Region2.WallHalf && lx2 < Region2.RiverX - 3.3f && lx2 > Region2.RiverX - 8f &&
+                gs.Progress.HasMold("board") && (held == null || held.type != "board"))
+                Hint("hint.river", null, -1, false);
+            // 地方5 の溶岩の川の手前・崖の下
+            float lx5 = p.x - Region5.CenterX, lz5 = p.z - Region5.CenterZ;
+            if (Mathf.Abs(lx5) < Region5.WallHalf && lz5 > Region5.RiverZ + 3.3f && lz5 < Region5.RiverZ + 8f &&
+                gs.Progress.HasMold("board") && (held == null || held.type != "board"))
+                Hint("hint.lava", null, -1, false);
+            if (Mathf.Abs(lx5) < Region5.WallHalf && lz5 > Region5.CliffZ && lz5 < Region5.CliffZ + 4f && p.y < Region5.Top - 1f &&
+                gs.Progress.HasMold("ladder") && (held == null || held.type != "ladder"))
+                Hint("hint.cliff", null, -1, false);
+            // 地方4 の上昇気流の足元（かさの型を持っていて、かさを開いていない）
+            var use = Health.GetComponent<PlayerToolUse>();
+            if (gs.Progress.HasMold("umbrella") && (use == null || !use.UmbrellaOpen))
+            {
+                var wind = WindColumn.Near(p, 0.8f);
+                if (wind != null && p.y < wind.BottomY + 1.5f) Hint("hint.wind", null, -1, false);
+            }
+        }
+
+        /// <summary>数字キー・ホイールで型を選んだ：「③ はしご」のように、左下に少しの間だけ出す。</summary>
+        public void ShowPick(int ringIndex)
+        {
+            if (pickChip == null || ringIndex < 0 || ringIndex >= Molds.Ring.Length) return;
+            string id = Molds.Ring[ringIndex];
+            pickIcon.sprite = UiKit.S("mold_" + id);
+            int size = Knead != null && Knead.Logic != null ? Knead.Logic.RememberedSize(ringIndex) : 1;
+            pickText.text = $"<color=#B97A50>{ringIndex + 1}</color>  {Tune.T("tool." + id)}・{Tune.T("size." + size)}";   // キーの番号・型の名前・大きさ
+            float w = 78 + pickText.GetPreferredValues(pickText.text).x + 30;
+            UiKit.Place(pickPlate, new Vector2(40, 262), new Vector2(w, 68), 68f / 160f, new Vector4(24, 22, 0, 10));
+            pickTime = Time.unscaledTime;
+            pickChip.gameObject.SetActive(true);
+        }
+
+        /// <summary>右上のメニューを押した（GameScreens が開く）。</summary>
+        public static System.Action MenuPressed;
+
+        /// <summary>設定の「説明をもう一度見る」：操作の説明を、もう一度順に出す。</summary>
+        public void ReplayTips()
+        {
+            foreach (var k in new[] { "tip.move", "tip.jump", "tip.use", "tip.knead" })
+                Push(Tune.T(Mobile ? k + ".touch" : k), null, false);
+        }
+
         /// <summary>自動保存の印（右上、メニューの左横）を少しの間だけ出す。保存は T-114。</summary>
         public void ShowSaved()
         {
+            if (saveMark == null) return;
             saveTime = Time.unscaledTime;
             saveMark.gameObject.SetActive(true);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void AutoAttach()
+        /// <summary>場面ができるたびに UiAttach から呼ぶ（本物の操作のときだけ）。</summary>
+        public static void AutoAttach()
         {
             if (SimLoop.Instance == null || !(SimLoop.Instance.Source is LiveInput)) return;
             new GameObject("Hud").AddComponent<Hud>();

@@ -67,6 +67,9 @@ namespace Nendo.Core
         public void PracticeEnemyDefeated() { if (Step == TutorialStep.Fight) Advance(); }
         public void ReachedExit() { if (Step == TutorialStep.Exit) Advance(); }
 
+        /// <summary>練習を終えた形にする（続きから遊ぶとき）。</summary>
+        public void Finish() { Step = TutorialStep.Done; StepTime = 0; JustAdvanced = false; }
+
         void Advance()
         {
             Step++;

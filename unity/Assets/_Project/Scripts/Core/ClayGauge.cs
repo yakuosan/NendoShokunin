@@ -41,6 +41,14 @@ namespace Nendo.Core
             return true;
         }
 
+        /// <summary>粘土を吸われる（いろすい、T-206）。あるだけ減らし、減った量を返す。</summary>
+        public int Drain(int amount)
+        {
+            int take = Math.Min(Amount, Math.Max(0, amount));
+            Amount -= take;
+            return take;
+        }
+
         /// <summary>道具が崩れたときに戻る量。</summary>
         public int ReturnOnBreak(int size) => (int)Math.Floor(t.sizeCost[size] * t.brokenReturnRatio);
     }

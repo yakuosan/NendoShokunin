@@ -83,6 +83,10 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: ef1aecf6cbeac4768806084faa8fd437, type: 3}
   - name: NPC_Oyakata
     model: {fileID: 919132149155446097, guid: 6406f02fb4d044cb093596fd1387d077, type: 3}
+  - name: NPC_Villager_B
+    model: {fileID: 919132149155446097, guid: fe28fc41aebc04f4baec65bc8c58b7fe, type: 3}
+  - name: NPC_Villager_C
+    model: {fileID: 919132149155446097, guid: 974f951d2e1bf4f3282693928f0c0cac, type: 3}
   - name: Tool_Ball_S
     model: {fileID: 919132149155446097, guid: acda8130e0d724bd8839dd4ee0e2c99e, type: 3}
   - name: Tool_Ball_M

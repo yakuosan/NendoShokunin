@@ -6,6 +6,8 @@
         "Nendo.Game",
         "Nendo.UI",
         "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.AI.Navigation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.InputSystem.TestFramework"

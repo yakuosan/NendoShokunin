@@ -26,7 +26,8 @@ namespace Nendo.EditorTools
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             ti.wrapMode = name == "gauge_hatch" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             // のばさない縁（左, 下, 右, 上）
-            if (name.StartsWith("plate_pill")) ti.spriteBorder = new Vector4(100, 96, 100, 90);
+            if (name.StartsWith("plate_pill") || name == "plate_tag" || name == "seg_bg" || name == "slider_track") ti.spriteBorder = new Vector4(100, 96, 100, 90);
+            else if (name == "plate_bubble") ti.spriteBorder = new Vector4(110, 110, 110, 104);
             else if (name == "gauge_fill") ti.spriteBorder = new Vector4(46, 0, 46, 0);
             else ti.spriteBorder = Vector4.zero;
         }

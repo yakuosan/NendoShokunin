@@ -42,6 +42,7 @@ namespace Nendo.Game
             var held = knead != null ? knead.Held : null;
             string type = held?.type;
             int size = held?.size ?? -1;
+            if (type == "umbrella" && use != null && use.UmbrellaOpen) type = "umbrella_open";   // 開いたかさ（T-205）
             if (use != null && use.SwingProgress >= 0 && held == null) { type = use.SwingingType; size = shownSize; }
             if (type != shownType || size != shownSize) Rebuild(type, size);
             // 振る：後ろから前へ
@@ -60,6 +61,13 @@ namespace Nendo.Game
             var root = new GameObject(type).transform;
             root.SetParent(pivot, false);
             current = root;
+            if (type == "umbrella_open")
+            {
+                // 開いたかさは、手の向きに関係なく、頭の上にまっすぐ差す（T-205）
+                root.SetParent(transform, false);
+                root.localPosition = new Vector3(0.18f, 0.95f, 0.05f);
+                root.localRotation = Quaternion.identity;
+            }
             float k = 0.8f + 0.25f * size;
             if (Dress(root, type, size, k)) return;
             var clayCol = new Color(0.6f, 0.58f, 0.55f);
@@ -102,6 +110,7 @@ namespace Nendo.Game
             string tag = size <= 0 ? "S" : size == 1 ? "M" : "L";
             string tool = char.ToUpperInvariant(type[0]) + type.Substring(1);
             if (type == "umbrella") return $"Tool_{tool}_{tag}_Closed";
+            if (type == "umbrella_open") return $"Tool_Umbrella_{tag}_Open";
             if (type == "spring" || type == "decoy") return $"Tool_{tool}_{tag}_Held";
             if (type == "ladder" || type == "board") return $"Tool_{tool}_S";   // 長い物は、小さくたたんだ形で持つ
             return $"Tool_{tool}_{tag}";

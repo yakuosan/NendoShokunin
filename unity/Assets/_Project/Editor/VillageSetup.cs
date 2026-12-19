@@ -19,7 +19,7 @@ namespace Nendo.EditorTools
         static readonly string[] Models = { "House", "Tree_Cards", "Tree_Cards_B", "Fence", "Crate", "Barrel", "Rock", "ClayPuddle", "ClaySpring", "Bridge", "Cliff_A", "Cliff_B", "Waterfall", "StonePedestal", "ColorFountain", "Well",
             "JellyBlock", "CookieSteps", "ToyBlocks", "ClockTower", "CloudPlatform", "SkyRock", "BasaltColumns", "Enemy_Nigori",
             "Enemy_Dorokko", "Enemy_Katabutsu", "Enemy_Doronage", "Enemy_Irosui", "Boss_Dekahei", "Boss_Wataame", "Boss_Buriki",
-            "Boss_Raiun", "Boss_NigoriOu", "NPC_Villager", "NPC_Oyakata" };
+            "Boss_Raiun", "Boss_NigoriOu", "NPC_Villager", "NPC_Oyakata", "NPC_Villager_B", "NPC_Villager_C" };
 
         /// <summary>粘土の道具 9 種（tools/blender/clay_tools.py）。道具ごとに、並べる形の名前（小・中・大・崩れかけ）。</summary>
         static readonly (string tool, string[] forms)[] ToolForms =
@@ -176,7 +176,7 @@ namespace Nendo.EditorTools
             floor2.transform.position = new Vector3(400f, 0, 0);
             floor2.transform.localScale = new Vector3(6, 1, 4);
             floor2.GetComponent<Renderer>().sharedMaterial = art.stone;
-            string[] small = { "Enemy_Nigori", "Enemy_Dorokko", "Enemy_Katabutsu", "Enemy_Doronage", "Enemy_Irosui", "NPC_Villager", "NPC_Oyakata" };
+            string[] small = { "Enemy_Nigori", "Enemy_Dorokko", "Enemy_Katabutsu", "Enemy_Doronage", "Enemy_Irosui", "NPC_Villager", "NPC_Oyakata", "NPC_Villager_B", "NPC_Villager_C" };
             for (int i = 0; i < small.Length; i++)
                 art.Place(small[i], gal, new Vector3(391f + i * 3f, small[i] == "Enemy_Irosui" ? 0.8f : 0f, -10f), 180f);
             string[] bosses = { "Boss_Dekahei", "Boss_Wataame", "Boss_Buriki", "Boss_Raiun", "Boss_NigoriOu" };
